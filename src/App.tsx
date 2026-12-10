@@ -49,6 +49,10 @@ export default function App() {
             <Route path="/Md.Rahat.Iqbal" element={<FullBiographyPage />} />
             <Route path="/Md.Rahat Iqbal" element={<Navigate to="/Md.Rahat.Iqbal" replace />} />
             <Route path="/md.rahat.iqbal" element={<Navigate to="/Md.Rahat.Iqbal" replace />} />
+            <Route path="/md-rahat-iqbal" element={<Navigate to="/Md.Rahat.Iqbal" replace />} />
+            <Route path="/rahat-iqbal" element={<Navigate to="/Md.Rahat.Iqbal" replace />} />
+            <Route path="/founder" element={<Navigate to="/Md.Rahat.Iqbal" replace />} />
+            <Route path="/biography" element={<Navigate to="/Md.Rahat.Iqbal" replace />} />
 
             {/* Dedicated CartStacks SaaS Solution Agency experience */}
             <Route path="/cartstacks" element={<CartstacksGenAiPage />} />
