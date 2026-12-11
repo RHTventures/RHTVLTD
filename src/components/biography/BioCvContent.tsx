@@ -79,175 +79,115 @@ export const BioCvContent: React.FC<BioCvContentProps> = ({
   return (
     <>
       {/* ===================================================================
-          01 / PROFILE — Prominent Strengths & Proven CV Evidence
+          01 / PROFILE — Minimal Scannable Overview & Verified Strengths
          =================================================================== */}
       <section
         id="story"
-        className="bio-section bio-corp-section"
+        className="bio-section bio-corp-section bio-profile-section"
         data-testid="bio-section-profile"
       >
-        <div className="bio-container">
+        <div className="bio-container bio-profile-container">
           <Eyebrow
             index="01"
             label="Profile"
-            rightLabel="Proven Strengths & Capabilities"
+            rightLabel="Overview & Core Strengths"
           />
 
-          {/* Top Split: Executive Edge on Left + Signature Verified Proof Ledger on Right */}
-          <div className="bio-proof-hero-grid">
-            <div className="bio-proof-hero-lead">
-              <p className="bio-corp-kicker">{CV_PROFILE.headline}</p>
+          <div className="bio-profile-canvas">
+            {/* Top Band: Concise Executive Positioning + 4 Unique Key Facts */}
+            <div className="bio-profile-top">
+              <div className="bio-profile-intro">
+                <p className="bio-profile-kicker">{CV_PROFILE.headline}</p>
 
-              <RevealText
-                text="FINANCIAL RIGOR. MEASURABLE GROWTH."
-                mode="words"
-                as="h2"
-                stagger={24}
-                className="bio-display bio-proof-hero-title"
-              />
+                <RevealText
+                  text="FINANCIAL RIGOR. MEASURABLE GROWTH."
+                  mode="words"
+                  as="h2"
+                  stagger={24}
+                  className="bio-display bio-profile-title"
+                />
 
-              <p className="bio-proof-hero-statement">{CV_PROFILE.positioning}</p>
-
-              <div className="bio-proof-inline-stats" aria-label="Verified career milestones">
-                <div className="bio-proof-inline-stat">
-                  <span className="bio-display bio-proof-inline-num">5 Roles</span>
-                  <span className="bio-proof-inline-label">
-                    EdTech · BI · Agency · Retail
-                  </span>
-                </div>
-                <div className="bio-proof-inline-stat">
-                  <span className="bio-display bio-proof-inline-num">3.31 / 4</span>
-                  <span className="bio-proof-inline-label">
-                    BBA Accounting · Southeast Univ.
-                  </span>
-                </div>
-                <div className="bio-proof-inline-stat">
-                  <span className="bio-display bio-proof-inline-num">2 Certs</span>
-                  <span className="bio-proof-inline-label">
-                    Meta Ads · Admin Ops
-                  </span>
-                </div>
+                <p className="bio-profile-statement">{CV_PROFILE.positioning}</p>
               </div>
+
+              <dl className="bio-profile-metrics" aria-label="Verified career highlights">
+                {CV_KEY_METRICS.map((item) => (
+                  <div key={item.label} className="bio-profile-metric-cell">
+                    <dd className="bio-display bio-profile-metric-val">{item.value}</dd>
+                    <dt className="bio-profile-metric-label">{item.label}</dt>
+                    <span className="bio-profile-metric-sub">{item.context}</span>
+                  </div>
+                ))}
+              </dl>
             </div>
 
-            {/* Right: Signature Proven Data Spotlight */}
-            <aside
-              className="bio-proof-spotlight bio-glass-tile"
-              aria-label="Signature verified performance proof"
+            {/* Minimal 4-Pillar Focus Switcher */}
+            <div
+              className="bio-profile-tabs"
+              role="tablist"
+              aria-label="Proven strength pillars"
             >
-              <div className="bio-proof-spotlight-top">
-                <span className="bio-proof-spotlight-kicker">Signature Proven Outcome</span>
-                <div className="bio-proof-spotlight-metric-row">
-                  <span className="bio-display bio-proof-spotlight-value">
-                    {CV_SIGNATURE_PROOF.focalValue}
-                  </span>
-                  <div className="bio-proof-spotlight-copy">
-                    <span className="bio-proof-spotlight-title">
-                      {CV_SIGNATURE_PROOF.focalTitle}
+              {CV_PROVEN_STRENGTHS.map((pillar) => {
+                const isSelected = pillar.id === activeStrength.id;
+                return (
+                  <button
+                    key={pillar.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveStrengthId(pillar.id)}
+                    className={`bio-profile-tab${isSelected ? ' is-active' : ''}`}
+                  >
+                    <span className="bio-profile-tab-top">
+                      <span className="bio-profile-tab-idx">{pillar.index}</span>
+                      <span className="bio-profile-tab-metric">{pillar.metric}</span>
                     </span>
-                    <span className="bio-proof-spotlight-context">
-                      {CV_SIGNATURE_PROOF.focalContext}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <ul className="bio-proof-ledger" aria-label="Verified evidence summary">
-                {CV_SIGNATURE_PROOF.evidenceRows.map((row) => (
-                  <li key={row.index} className="bio-proof-ledger-row">
-                    <span className="bio-corp-index-num">{row.index}</span>
-                    <span className="bio-proof-ledger-domain">{row.domain}</span>
-                    <span className="bio-proof-ledger-text">{row.proof}</span>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          </div>
-
-          {/* Interactive 4-Pillar Proven Strengths Matrix */}
-          <div className="bio-corp-subhead-row">
-            <span className="bio-corp-subhead">Core Strengths · Proven Data</span>
-            <span className="bio-corp-submeta">
-              04 Verified Pillars · Select a strength to inspect CV evidence
-            </span>
-          </div>
-
-          <div
-            className="bio-proof-tabs-grid"
-            role="tablist"
-            aria-label="Proven strength pillars"
-          >
-            {CV_PROVEN_STRENGTHS.map((pillar) => {
-              const isSelected = pillar.id === activeStrength.id;
-              return (
-                <button
-                  key={pillar.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveStrengthId(pillar.id)}
-                  className={`bio-proof-tab${isSelected ? ' is-active' : ''}`}
-                >
-                  <div className="bio-proof-tab-head">
-                    <span className="bio-proof-tab-index">{pillar.index}</span>
-                    <span className="bio-proof-tab-unit">{pillar.metricUnit}</span>
-                  </div>
-                  <span className="bio-display bio-proof-tab-metric">
-                    {pillar.metric}
-                  </span>
-                  <span className="bio-proof-tab-title">{pillar.title}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Unified Evidence & Competency Panel */}
-          <div
-            className="bio-proof-panel bio-glass-tile"
-            role="tabpanel"
-            aria-label={activeStrength.title}
-          >
-            <div className="bio-proof-panel-evidence">
-              <div className="bio-proof-panel-head">
-                <span className="bio-corp-panel-meta">
-                  {activeStrength.index} · {activeStrength.provenBy}
-                </span>
-                <h3 className="bio-display bio-proof-panel-title">
-                  {activeStrength.title}
-                </h3>
-                <p className="bio-proof-panel-tagline">{activeStrength.tagline}</p>
-              </div>
-
-              <ul className="bio-proof-evidence-list">
-                {activeStrength.proofPoints.map((point, idx) => (
-                  <li key={point.label} className="bio-proof-evidence-item">
-                    <span className="bio-corp-index-num">0{idx + 1}</span>
-                    <div className="bio-proof-evidence-copy">
-                      <span className="bio-proof-evidence-label">{point.label}</span>
-                      <span className="bio-proof-evidence-detail">{point.detail}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    <span className="bio-profile-tab-label">{pillar.title}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="bio-proof-panel-skills">
-              <span className="bio-corp-subhead">Applied Capabilities</span>
-              <ul className="bio-corp-capability-list">
-                {activeStrength.capabilities.map((cap, idx) => (
-                  <li key={cap} className="bio-corp-capability-item">
-                    <span className="bio-corp-capability-idx">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span className="bio-corp-capability-text">{cap}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="bio-proof-panel-orgs">
-                <span className="bio-proof-orgs-label">Verified Across</span>
-                <span className="bio-proof-orgs-list">
-                  {activeStrength.organizations.join(' · ')}
-                </span>
+            {/* Clean Scannable Detail Band */}
+            <div
+              className="bio-profile-detail"
+              role="tabpanel"
+              aria-label={activeStrength.title}
+            >
+              <div className="bio-profile-detail-main">
+                <div className="bio-profile-detail-head">
+                  <h3 className="bio-display bio-profile-detail-title">
+                    {activeStrength.title}
+                  </h3>
+                  <p className="bio-profile-detail-tagline">{activeStrength.tagline}</p>
+                </div>
+
+                <ul className="bio-profile-points">
+                  {activeStrength.proofPoints.map((point) => (
+                    <li key={point.label} className="bio-profile-point">
+                      <span className="bio-profile-point-title">{point.label}</span>
+                      <span className="bio-profile-point-desc">{point.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="bio-profile-detail-side">
+                <span className="bio-profile-side-label">Key Capabilities</span>
+                <ul className="bio-profile-caps">
+                  {activeStrength.capabilities.map((cap) => (
+                    <li key={cap} className="bio-profile-cap">
+                      <span className="bio-profile-cap-dot" aria-hidden="true" />
+                      <span>{cap}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="bio-profile-verified">
+                  <span className="bio-profile-verified-label">Verified Across</span>
+                  <span className="bio-profile-verified-orgs">
+                    {activeStrength.organizations.join(' · ')}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

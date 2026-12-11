@@ -1,69 +1,87 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import { useEcosystem } from '../context/EcosystemContext';
-import { FlowingMenu } from '../components/ui/FlowingMenu';
-import {
-  computeFlowingMenuHeight,
-  mapBrandsToFlowingMenuItems,
-} from '../components/ui/flowingMenuMath';
 import { SafeImage } from '../components/shared/SafeImage';
 import { SeoHead } from '../components/shared/SeoHead';
 import { STARTER_ASSETS } from '../data/starterData';
 import type { GalleryItem } from '../types/cms';
+import { VenturesEcosystemSection } from '../components/ventures/VenturesEcosystemSection';
+import {
+  buildGovernancePillars,
+  computeHoldingLedger,
+  MIDNIGHT_FERN_PALETTE,
+  selectCorporateMilestones,
+  selectPublishedBrands,
+  selectVentureProjects,
+  type ProjectScopeFilter,
+} from '../components/ventures/venturesModel';
+import midnightFernBackdropImg from '../assets/images/midnight_fern_backdrop_1796946766353.jpg';
+import '../styles/midnightFern.css';
 
-const DISPLAY_SERIF_FONT: React.CSSProperties = {
-  fontFamily: "'Cormorant Garamond', Georgia, serif",
-};
+const PROJECT_SCOPE_OPTIONS: Array<{ id: ProjectScopeFilter; label: string }> = [
+  { id: 'all', label: 'All Initiatives' },
+  { id: 'corporate', label: 'RHT Ventures' },
+  { id: 'personal', label: 'Founder Works' },
+];
 
 /**
- * Corporate About & Multi-Brand Holding Ecosystem view served at /home.
+ * Explore Ventures & Corporate Holding Ecosystem view served at /home (and /ventures, /about).
+ * Styled exclusively in the Midnight Fern 6-color frosted glass aesthetic.
  */
 export const CorporateAboutPage: React.FC = () => {
-  const { founderProfile, corporateProfile, brands, projects, achievements, pages, siteSettings } =
-    useEcosystem();
-  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
-  const navigate = useNavigate();
+  const {
+    founderProfile,
+    corporateProfile,
+    brands,
+    brandMetrics,
+    projects,
+    achievements,
+    pages,
+    siteSettings,
+  } = useEcosystem();
 
-  const publishedBrands = useMemo(
-    () => brands.filter((b) => b.status === 'published'),
-    [brands]
-  );
-  const flowingBrandItems = useMemo(() => mapBrandsToFlowingMenuItems(brands), [brands]);
-  const flowingMenuHeight = computeFlowingMenuHeight(flowingBrandItems.length);
+  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [projectScope, setProjectScope] = useState<ProjectScopeFilter>('all');
+
+  const publishedBrands = useMemo(() => selectPublishedBrands(brands), [brands]);
   const publishedProjects = useMemo(
     () => projects.filter((p) => p.status === 'published'),
     [projects]
   );
-  const featuredProjects = useMemo(
-    () =>
-      publishedProjects
-        .slice()
-        .sort(
-          (a, b) =>
-            Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || a.sortOrder - b.sortOrder
-        )
-        .slice(0, 4),
-    [publishedProjects]
+  const visibleProjects = useMemo(
+    () => selectVentureProjects(projects, projectScope, 5),
+    [projects, projectScope]
   );
   const corporateAchievements = useMemo(
-    () =>
-      achievements
-        .filter((a) => a.isVisible && a.scope === 'corporate')
-        .slice()
-        .sort((a, b) => a.sortOrder - b.sortOrder),
+    () => selectCorporateMilestones(achievements),
     [achievements]
   );
+  const governancePillars = useMemo(
+    () => buildGovernancePillars(corporateProfile),
+    [corporateProfile]
+  );
+  const holdingLedger = useMemo(
+    () =>
+      computeHoldingLedger({
+        publishedBrandCount: publishedBrands.length,
+        publishedProjectCount: publishedProjects.length,
+        corporateMilestoneCount: corporateAchievements.length,
+        governancePillarCount: governancePillars.length,
+      }),
+    [
+      publishedBrands.length,
+      publishedProjects.length,
+      corporateAchievements.length,
+      governancePillars.length,
+    ]
+  );
+
   const coreValues = corporateProfile.coreValues || [];
   const leadershipTeam = corporateProfile.leadership || [];
   const mediaGallery = corporateProfile.mediaGallery || [];
   const executiveEmail = siteSettings.contactEmail || corporateProfile.contactEmail;
   const holdingLocation = corporateProfile.location || founderProfile.location;
-  const governancePillars = [
-    { roman: 'I', label: 'Long-Horizon Vision', body: corporateProfile.vision },
-    { roman: 'II', label: 'Venture Stewardship', body: corporateProfile.mission },
-    { roman: 'III', label: 'Autonomy with Discipline', body: corporateProfile.philosophy },
-  ].filter((pillar) => Boolean(pillar.body?.trim()));
   const aboutPageDoc = pages.find(
     (p) => p.routePath === '/home' || p.routePath === '/about' || p.slug === 'about'
   );
@@ -78,11 +96,11 @@ export const CorporateAboutPage: React.FC = () => {
   }, [lightboxItem]);
 
   return (
-    <div>
+    <div className="mf-ventures-root">
       <SeoHead
         seo={aboutPageDoc?.seo || siteSettings.seoDefaults}
-        fallbackTitle="About — RHT Ventures Ltd. Parent Holding & Ecosystem"
-        fallbackDescription="Unified corporate profile, governance mandate, leadership, and multi-brand operating ecosystem of RHT Ventures Ltd."
+        fallbackTitle="Explore Ventures — RHT Ventures Ltd. Parent Holding & Ecosystem"
+        fallbackDescription="Explore the parent holding mandate, operating brands, governance leadership, and flagship initiatives of RHT Ventures Ltd."
         jsonLd={{
           '@type': 'Organization',
           name: corporateProfile.name,
@@ -91,550 +109,553 @@ export const CorporateAboutPage: React.FC = () => {
         }}
       />
 
-      {/* 1. Unified Parent Holding Identity, Governance Mandate & Core Values */}
-      <section
-        id="corporate-identity"
-        className="relative overflow-hidden bg-[var(--rht-surface)] border-b border-[var(--rht-border)]"
-      >
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-72 sm:h-80 z-0 bg-[radial-gradient(ellipse_68%_92%_at_50%_0%,rgba(44,102,206,0.14)_0%,rgba(24,58,128,0.065)_42%,rgba(13,15,20,0)_78%)]"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center"
-          aria-hidden="true"
-        >
-          <div className="h-px w-[min(86%,1120px)] bg-[linear-gradient(90deg,rgba(130,180,255,0)_0%,rgba(130,180,255,0.12)_22%,rgba(214,234,255,0.34)_50%,rgba(130,180,255,0.12)_78%,rgba(130,180,255,0)_100%)]" />
-          <div className="h-8 w-[min(64%,760px)] -mt-px bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgba(126,184,255,0.14)_0%,rgba(70,130,230,0.04)_48%,rgba(13,15,20,0)_80%)]" />
-        </div>
+      {/* Fixed Atmospheric Midnight Fern Botanical Canopy Layer */}
+      <div
+        className="mf-backdrop-layer"
+        style={{ backgroundImage: `url(${midnightFernBackdropImg})` }}
+        aria-hidden="true"
+      />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-20 sm:py-24 lg:py-28 space-y-16 lg:space-y-20">
-          {/* Editorial Monograph Header */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
-            <div className="lg:col-span-8 space-y-5">
-              <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                01 · About &amp; Parent Holding Identity
-              </p>
-              <h1
-                className="font-normal text-4xl sm:text-5xl lg:text-[56px] leading-[1.02] tracking-[-0.02em] text-[var(--rht-text)] text-balance"
-                style={DISPLAY_SERIF_FONT}
-              >
-                {corporateProfile.name}
-              </h1>
-              {corporateProfile.headline && (
-                <p className="text-lg sm:text-xl font-display font-normal text-[var(--rht-text)]/90 leading-[1.45] max-w-2xl">
-                  {corporateProfile.headline}
-                </p>
-              )}
-              <p className="text-[15px] sm:text-base text-[var(--rht-text-muted)] leading-[1.75] max-w-2xl">
-                {corporateProfile.summary}
-              </p>
-            </div>
-            <div className="lg:col-span-4 lg:flex lg:flex-col lg:items-end gap-4">
-              <Link
-                to="/Md.Rahat.Iqbal"
-                className="group inline-flex items-center justify-between gap-6 pb-2.5 min-w-[220px] border-b border-[var(--rht-border)] hover:border-[var(--rht-accent)] text-sm font-medium text-[var(--rht-text)] hover:text-[var(--rht-accent)] transition-colors whitespace-nowrap shrink-0"
-              >
-                <span>Founder Biography</span>
-                <ArrowUpRight className="w-4 h-4 text-[var(--rht-accent)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </Link>
-              <p className="text-xs text-[var(--rht-text-muted)]/85 lg:text-right">
-                {holdingLocation || siteSettings.siteName}
-              </p>
-            </div>
-          </div>
+      {/* Page Foreground Layer */}
+      <div className="relative z-10">
+        {/* 1. Midnight Fern Hero Monolith — Parent Holding Identity */}
+        <section id="corporate-identity" className="pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-20 lg:pb-24">
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+            <div className="mf-glass-monolith overflow-hidden px-7 py-10 sm:px-11 sm:py-14 lg:px-14 lg:py-16">
+              <div className="mf-specular-edge" aria-hidden="true" />
 
-          {/* Architectural HQ Study + Governance Mandate Pillars */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-7 flex flex-col gap-6">
-              <div className="relative flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-[var(--rht-border)] bg-[var(--rht-bg)]">
-                <SafeImage
-                  src={corporateProfile.heroImageUrl}
-                  fallbackSrc={STARTER_ASSETS.corporateHq}
-                  alt={`${corporateProfile.name} corporate architecture`}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.015]"
-                  loading="eager"
-                />
-                <div
-                  className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-black/15"
-                  aria-hidden="true"
-                />
-              </div>
-
-              {/* Holding Figures Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-5 border-t border-[var(--rht-border)]">
-                <div className="space-y-1">
-                  <p
-                    className="text-3xl sm:text-4xl font-normal tabular-nums tracking-[-0.02em] text-[var(--rht-text)]"
-                    style={DISPLAY_SERIF_FONT}
-                  >
-                    {String(publishedBrands.length).padStart(2, '0')}
-                  </p>
-                  <p className="text-xs tracking-[0.04em] text-[var(--rht-text-muted)]">
-                    Operating Subsidiaries
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <p
-                    className="text-3xl sm:text-4xl font-normal tabular-nums tracking-[-0.02em] text-[var(--rht-text)]"
-                    style={DISPLAY_SERIF_FONT}
-                  >
-                    {String(publishedProjects.length).padStart(2, '0')}
-                  </p>
-                  <p className="text-xs tracking-[0.04em] text-[var(--rht-text-muted)]">
-                    Published Initiatives
-                  </p>
-                </div>
-                <div className="col-span-2 sm:col-span-1 space-y-1">
-                  <p
-                    className="text-3xl sm:text-4xl font-normal tabular-nums tracking-[-0.02em] text-[var(--rht-text)]"
-                    style={DISPLAY_SERIF_FONT}
-                  >
-                    {String(corporateAchievements.length || governancePillars.length).padStart(2, '0')}
-                  </p>
-                  <p className="text-xs tracking-[0.04em] text-[var(--rht-text-muted)]">
-                    {corporateAchievements.length > 0 ? 'Verified Milestones' : 'Governance Pillars'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 flex flex-col justify-between divide-y divide-[var(--rht-border)] border-y border-[var(--rht-border)]">
-              {governancePillars.map((pillar) => (
-                <div key={pillar.roman} className="py-7 lg:py-8 flex items-start gap-5">
-                  <span className="text-xs font-mono-tabular tracking-[0.08em] text-[var(--rht-accent)] w-6 shrink-0 pt-1">
-                    {pillar.roman}.
-                  </span>
-                  <div className="space-y-2.5">
-                    <h2 className="text-base font-display font-medium tracking-[-0.01em] text-[var(--rht-text)]">
-                      {pillar.label}
-                    </h2>
-                    <p className="text-sm text-[var(--rht-text-muted)] leading-[1.72]">
-                      {pillar.body}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Core Corporate Values */}
-          {coreValues.length > 0 && (
-            <div className="pt-12 border-t border-[var(--rht-border)] space-y-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="space-y-2">
-                  <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                    Operating Principles
-                  </p>
-                  <h2
-                    className="font-normal text-3xl sm:text-4xl leading-[1.06] tracking-[-0.02em] text-[var(--rht-text)]"
-                    style={DISPLAY_SERIF_FONT}
-                  >
-                    Core Corporate Values
-                  </h2>
-                </div>
-                <p className="text-xs text-[var(--rht-text-muted)] max-w-sm">
-                  Shared architectural standards governing every subsidiary inside the RHT Ventures portfolio.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                {coreValues.map((val, idx) => (
-                  <div
-                    key={val.id}
-                    className="pt-6 border-t border-[var(--rht-border)] space-y-3"
-                  >
-                    <p className="text-xs font-mono-tabular tracking-[0.08em] text-[var(--rht-accent)]/85">
-                      {String(idx + 1).padStart(2, '0')}
-                    </p>
-                    <h3 className="text-base font-display font-medium text-[var(--rht-text)]">
-                      {val.title}
-                    </h3>
-                    <p className="text-sm text-[var(--rht-text-muted)] leading-[1.68]">
-                      {val.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 2. Multi-Brand Ecosystem — FlowingMenu */}
-      <section
-        id="ventures-ecosystem"
-        className="bg-[var(--rht-bg)] border-b border-[var(--rht-border)] scroll-mt-16"
-      >
-        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-24 sm:py-28 lg:py-32 space-y-14 lg:space-y-16">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-4 max-w-2xl">
-              <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                02 · Multi-Brand Ecosystem
-              </p>
-              <h2
-                className="font-normal text-4xl sm:text-5xl lg:text-[52px] leading-[1.03] tracking-[-0.02em] text-[var(--rht-text)] text-balance"
-                style={DISPLAY_SERIF_FONT}
-              >
-                Operating Brands Under RHT Ventures
-              </h2>
-              <p className="text-[15px] sm:text-base text-[var(--rht-text-muted)] leading-[1.72]">
-                Each operating company preserves an independent market identity backed by unified governance, disciplined capital allocation, and executive stewardship.
-              </p>
-            </div>
-            <div className="flex flex-col sm:items-end gap-2 shrink-0">
-              <Link
-                to="/brands"
-                className="group inline-flex items-center justify-between gap-6 pb-2 min-w-[200px] border-b border-[var(--rht-border)] hover:border-[var(--rht-accent)] text-sm font-medium text-[var(--rht-text)] hover:text-[var(--rht-accent)] transition-colors whitespace-nowrap"
-              >
-                <span>Brands Directory</span>
-                <ArrowRight className="w-4 h-4 text-[var(--rht-accent)] transition-transform duration-200 group-hover:translate-x-1" />
-              </Link>
-              <p className="text-xs font-mono-tabular tracking-[0.05em] text-[var(--rht-text-muted)] whitespace-nowrap">
-                {publishedBrands.length} Active Brands · Select to explore
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="relative overflow-hidden rounded-2xl border border-[var(--rht-border)] bg-[#120F17] max-h-[440px] sm:max-h-none"
-            style={{ height: `${flowingMenuHeight}px` }}
-          >
-            <FlowingMenu
-              items={flowingBrandItems}
-              speed={200}
-              stretch={0.6}
-              magnet={0.98}
-              followCursor={1}
-              textColor="#ffffff"
-              bgColor="#120F17"
-              marqueeBgColor="#ffffff"
-              marqueeTextColor="#120F17"
-              bandRadius={14}
-              carryContent
-              dimInactive
-              imageShape="rounded"
-              ariaLabel="Operating brands under RHT Ventures"
-              onItemClick={(item, _index, event) => {
-                if (
-                  !item.link ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey ||
-                  event.button !== 0
-                ) {
-                  return;
-                }
-                event.preventDefault();
-                navigate(item.link);
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Corporate Leadership & Strategic Milestones */}
-      {(leadershipTeam.length > 0 || corporateAchievements.length > 0) && (
-        <section
-          id="governance-milestones"
-          className="bg-[var(--rht-surface)] border-b border-[var(--rht-border)]"
-        >
-          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-24 sm:py-28 lg:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-            <div className="lg:col-span-5 space-y-8">
-              <div className="space-y-3">
-                <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                  03 · Governance &amp; Leadership
-                </p>
-                <h2
-                  className="font-normal text-4xl sm:text-5xl leading-[1.04] tracking-[-0.02em] text-[var(--rht-text)]"
-                  style={DISPLAY_SERIF_FONT}
-                >
-                  Corporate Leadership
-                </h2>
-              </div>
-
-              <div className="space-y-5">
-                {leadershipTeam.map((member) => (
-                  <div
-                    key={member.id}
-                    className="p-6 rounded-2xl border border-[var(--rht-border)] bg-[var(--rht-bg)] space-y-5"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-[var(--rht-border)] bg-[#07080A]">
-                        <SafeImage
-                          src={member.avatarUrl}
-                          fallbackSrc={STARTER_ASSETS.founderPortrait}
-                          alt={member.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="space-y-1 min-w-0">
-                        <h3 className="text-lg font-display font-medium text-[var(--rht-text)]">
-                          {member.name}
-                        </h3>
-                        <p className="text-xs tracking-[0.04em] text-[var(--rht-accent)]">
-                          {member.role}
-                        </p>
-                      </div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+                {/* Left Column: Reference-Matched Editorial Monolith */}
+                <div className="lg:col-span-7 flex flex-col justify-between gap-10">
+                  <div className="space-y-6">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tracking-[0.14em] text-[#8FB8AE]">
+                      <span className="mf-kicker uppercase">01 · Explore Ventures</span>
+                      {holdingLocation && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#8FB8AE]/85">{holdingLocation}</span>
+                        </>
+                      )}
                     </div>
-                    <p className="text-sm text-[var(--rht-text-muted)] leading-[1.7]">
-                      {member.bio}
+
+                    <h1 className="mf-display text-[42px] sm:text-[54px] lg:text-[62px] leading-[1.03]">
+                      {corporateProfile.name}
+                    </h1>
+
+                    {/* Signature Thin Horizontal Rule from Midnight Fern Reference */}
+                    <span className="mf-rule" aria-hidden="true" />
+
+                    {corporateProfile.headline && (
+                      <p className="text-lg sm:text-[21px] font-light text-[#DCEBE6]/95 leading-[1.45] max-w-2xl">
+                        {corporateProfile.headline}
+                      </p>
+                    )}
+
+                    <p className="text-[15px] sm:text-base text-[#DCEBE6]/74 leading-[1.78] max-w-2xl">
+                      {corporateProfile.summary}
                     </p>
-                    <div className="pt-3 border-t border-[var(--rht-border)]">
-                      <Link
-                        to="/Md.Rahat.Iqbal"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--rht-text)] hover:text-[var(--rht-accent)] transition-colors"
-                      >
-                        <span>Read Full Executive Profile</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 text-[var(--rht-accent)]" />
-                      </Link>
-                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            <div className="lg:col-span-7 space-y-8">
-              <div className="space-y-3">
-                <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                  Verified Corporate Record
-                </p>
-                <h2
-                  className="font-normal text-4xl sm:text-5xl leading-[1.04] tracking-[-0.02em] text-[var(--rht-text)]"
-                  style={DISPLAY_SERIF_FONT}
-                >
-                  Strategic Initiatives &amp; Milestones
-                </h2>
-              </div>
+                  {/* Single Primary CTA + Calm Secondary Link */}
+                  <div className="flex flex-wrap items-center gap-4 pt-2">
+                    <a href="#ventures-ecosystem" className="mf-btn-primary">
+                      <span>Explore Operating Brands</span>
+                      <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                    </a>
 
-              {corporateAchievements.length === 0 ? (
-                <div className="py-10 border-y border-[var(--rht-border)] text-sm text-[var(--rht-text-muted)]">
-                  Verified corporate milestones and governance records appear here.
+                    <Link to="/Md.Rahat.Iqbal" className="mf-btn-glass group">
+                      <span>Founder Biography</span>
+                      <ArrowUpRight
+                        className="w-4 h-4 text-[#8FB8AE] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </div>
                 </div>
-              ) : (
-                <div className="divide-y divide-[var(--rht-border)] border-y border-[var(--rht-border)]">
-                  {corporateAchievements.map((item, idx) => (
+
+                {/* Right Column: Architectural HQ Glass Frame + Holding Ledger */}
+                <div className="lg:col-span-5 flex flex-col justify-between gap-6">
+                  <div className="relative flex-1 min-h-[240px] sm:min-h-[300px] rounded-[20px] overflow-hidden border border-[#DCEBE6]/20 bg-[#0A1412]">
+                    <SafeImage
+                      src={corporateProfile.heroImageUrl}
+                      fallbackSrc={STARTER_ASSETS.corporateHq}
+                      alt={`${corporateProfile.name} corporate architecture`}
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.02]"
+                      loading="eager"
+                    />
                     <div
-                      key={item.id}
-                      className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-start"
-                    >
-                      <div className="sm:col-span-3 space-y-1">
-                        <p className="text-xs font-mono-tabular tracking-[0.06em] text-[var(--rht-accent)]">
-                          {String(idx + 1).padStart(2, '0')} · {item.dateLabel}
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1412]/72 via-[#17322E]/18 to-transparent"
+                      aria-hidden="true"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0 rounded-[20px] ring-1 ring-inset ring-[#DCEBE6]/15"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  {/* Calm Holding Figures Bar */}
+                  <div className="grid grid-cols-3 gap-4 pt-5 border-t border-[#DCEBE6]/14">
+                    {holdingLedger.map((metric) => (
+                      <div key={metric.id} className="space-y-1">
+                        <p className="mf-display text-3xl sm:text-[38px] leading-none tabular-nums text-[#DCEBE6]">
+                          {metric.value}
                         </p>
-                        <p className="text-[11px] tracking-[0.04em] text-[var(--rht-text-muted)]/80 capitalize">
-                          {item.kind}
+                        <p className="text-[11px] sm:text-xs text-[#8FB8AE] leading-snug">
+                          {metric.label}
                         </p>
                       </div>
-                      <div className="sm:col-span-9 space-y-2">
-                        <h3 className="text-base sm:text-lg font-display font-medium text-[var(--rht-text)]">
-                          {item.title}
-                        </h3>
-                        {item.summary && (
-                          <p className="text-sm text-[var(--rht-text-muted)] leading-[1.68]">
-                            {item.summary}
-                          </p>
-                        )}
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Subtle 6-Step Midnight Fern Palette Signature Hairline */}
+              <div
+                className="mt-10 sm:mt-12 grid grid-cols-6 h-[3px] rounded-full overflow-hidden opacity-85"
+                aria-hidden="true"
+              >
+                <span style={{ backgroundColor: MIDNIGHT_FERN_PALETTE.obsidian }} />
+                <span style={{ backgroundColor: MIDNIGHT_FERN_PALETTE.pine }} />
+                <span style={{ backgroundColor: MIDNIGHT_FERN_PALETTE.fern }} />
+                <span style={{ backgroundColor: MIDNIGHT_FERN_PALETTE.sage }} />
+                <span style={{ backgroundColor: MIDNIGHT_FERN_PALETTE.eucalyptus }} />
+                <span style={{ backgroundColor: MIDNIGHT_FERN_PALETTE.dew }} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Governance Mandate & Core Corporate Values */}
+        {(governancePillars.length > 0 || coreValues.length > 0) && (
+          <section className="relative py-16 sm:py-20 lg:py-24">
+            <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 space-y-16 lg:space-y-20">
+              {governancePillars.length > 0 && (
+                <div className="space-y-8">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div className="space-y-3">
+                      <p className="mf-kicker uppercase">Governance Mandate</p>
+                      <h2 className="mf-display text-3xl sm:text-4xl lg:text-[44px] leading-[1.08]">
+                        Calm Depth &amp; Institutional Architecture
+                      </h2>
+                    </div>
+                    <p className="text-xs text-[#8FB8AE] max-w-xs leading-relaxed">
+                      Foundational principles directing capital stewardship and independent brand
+                      scale across the portfolio.
+                    </p>
+                  </div>
+
+                  {/* Unified Glass Triptych with Hairline Dividers (Single Elevation) */}
+                  <div className="mf-glass-panel overflow-hidden">
+                    <div className="mf-specular-edge" aria-hidden="true" />
+                    <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#DCEBE6]/12">
+                      {governancePillars.map((pillar) => (
+                        <div key={pillar.roman} className="p-8 sm:p-9 space-y-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-xs tabular-nums tracking-[0.16em] text-[#8FB8AE]">
+                              {pillar.roman}.
+                            </span>
+                            <span
+                              className="w-8 h-[2px] rounded-full"
+                              style={{ backgroundColor: pillar.stepHex }}
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <h3 className="mf-display text-2xl text-[#DCEBE6]">{pillar.label}</h3>
+                          <p className="text-sm text-[#DCEBE6]/74 leading-[1.74]">{pillar.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {coreValues.length > 0 && (
+                <div className="space-y-8">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <p className="mf-kicker uppercase">Operating Principles</p>
+                      <h2 className="mf-display text-3xl sm:text-4xl leading-[1.08]">
+                        Core Corporate Values
+                      </h2>
+                    </div>
+                    <p className="text-xs text-[#8FB8AE] max-w-sm leading-relaxed">
+                      Shared architectural standards governing every subsidiary inside the RHT
+                      Ventures portfolio.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+                    {coreValues.map((val, idx) => (
+                      <div
+                        key={val.id}
+                        className="pt-6 border-t border-[#8FB8AE]/30 space-y-3"
+                      >
+                        <p className="text-xs tabular-nums tracking-[0.12em] text-[#8FB8AE]">
+                          {String(idx + 1).padStart(2, '0')}
+                        </p>
+                        <h3 className="mf-display text-xl text-[#DCEBE6]">{val.title}</h3>
+                        <p className="text-sm text-[#DCEBE6]/72 leading-[1.7]">
+                          {val.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+          <div className="mf-divider" aria-hidden="true" />
+        </div>
+
+        {/* 3. Interactive Multi-Brand Ecosystem (Flowing Showcase + Glass Directory) */}
+        <VenturesEcosystemSection
+          publishedBrands={publishedBrands}
+          brandMetrics={brandMetrics}
+        />
+
+        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+          <div className="mf-divider" aria-hidden="true" />
+        </div>
+
+        {/* 4. Corporate Leadership & Strategic Milestones */}
+        {(leadershipTeam.length > 0 || corporateAchievements.length > 0) && (
+          <section id="governance-milestones" className="relative py-20 sm:py-24 lg:py-28">
+            <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+              {/* Leadership Column */}
+              <div className="lg:col-span-5 space-y-7">
+                <div className="space-y-3">
+                  <p className="mf-kicker uppercase">03 · Governance &amp; Leadership</p>
+                  <h2 className="mf-display text-4xl sm:text-[44px] leading-[1.06]">
+                    Corporate Leadership
+                  </h2>
+                  <span className="mf-rule" aria-hidden="true" />
+                </div>
+
+                <div className="space-y-5">
+                  {leadershipTeam.map((member) => (
+                    <div key={member.id} className="mf-glass-panel p-7 space-y-5">
+                      <div className="flex items-start gap-4">
+                        <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-[#DCEBE6]/20 bg-[#0A1412]">
+                          <SafeImage
+                            src={member.avatarUrl}
+                            fallbackSrc={STARTER_ASSETS.founderPortrait}
+                            alt={member.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="space-y-1 min-w-0">
+                          <h3 className="mf-display text-2xl text-[#DCEBE6] leading-tight">
+                            {member.name}
+                          </h3>
+                          <p className="text-xs tracking-[0.06em] text-[#8FB8AE]">{member.role}</p>
+                        </div>
+                      </div>
+
+                      <p className="text-sm text-[#DCEBE6]/76 leading-[1.74]">{member.bio}</p>
+
+                      <div className="pt-4 border-t border-[#DCEBE6]/12">
+                        <Link
+                          to="/Md.Rahat.Iqbal"
+                          className="group inline-flex items-center gap-2 text-xs font-medium text-[#DCEBE6] hover:text-[#8FB8AE] transition-colors"
+                        >
+                          <span>Read Full Executive Profile</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 text-[#8FB8AE] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </Link>
                       </div>
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Milestones Column */}
+              <div className="lg:col-span-7 space-y-7">
+                <div className="space-y-3">
+                  <p className="mf-kicker uppercase">Verified Corporate Record</p>
+                  <h2 className="mf-display text-4xl sm:text-[44px] leading-[1.06]">
+                    Strategic Initiatives &amp; Milestones
+                  </h2>
+                  <span className="mf-rule" aria-hidden="true" />
+                </div>
+
+                <div className="mf-glass-panel overflow-hidden">
+                  {corporateAchievements.length === 0 ? (
+                    <div className="p-8 text-sm text-[#8FB8AE]">
+                      Verified corporate milestones and governance records appear here.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#DCEBE6]/12">
+                      {corporateAchievements.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="p-6 sm:px-8 sm:py-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-start"
+                        >
+                          <div className="sm:col-span-3 space-y-1">
+                            <p className="text-xs tabular-nums tracking-[0.08em] text-[#8FB8AE]">
+                              {String(idx + 1).padStart(2, '0')} · {item.dateLabel}
+                            </p>
+                            <p className="text-[11px] tracking-[0.05em] text-[#DCEBE6]/55 capitalize">
+                              {item.kind}
+                            </p>
+                          </div>
+                          <div className="sm:col-span-9 space-y-1.5">
+                            <h3 className="text-base sm:text-lg font-medium text-[#DCEBE6]">
+                              {item.title}
+                            </h3>
+                            {item.summary && (
+                              <p className="text-sm text-[#DCEBE6]/72 leading-[1.68]">
+                                {item.summary}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+          <div className="mf-divider" aria-hidden="true" />
+        </div>
+
+        {/* 5. Flagship Projects & Architectural Works */}
+        <section className="relative py-20 sm:py-24 lg:py-28">
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <p className="mf-kicker uppercase">04 · Selected Initiatives</p>
+                <h2 className="mf-display text-4xl sm:text-5xl leading-[1.06]">
+                  Flagship Projects &amp; Architectural Works
+                </h2>
+                <span className="mf-rule" aria-hidden="true" />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <div
+                  role="group"
+                  aria-label="Filter flagship initiatives by scope"
+                  className="mf-recessed-rail inline-flex items-center gap-1 p-1.5 rounded-2xl"
+                >
+                  {PROJECT_SCOPE_OPTIONS.map((option) => {
+                    const active = projectScope === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setProjectScope(option.id)}
+                        className={`px-3.5 py-2 text-xs font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DCEBE6] ${
+                          active
+                            ? 'bg-[#DCEBE6] text-[#0A1412]'
+                            : 'text-[#8FB8AE] hover:text-[#DCEBE6] hover:bg-[#27524B]/45'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Link
+                  to="/projects"
+                  className="group inline-flex items-center gap-2 pb-1 border-b border-[#8FB8AE]/35 hover:border-[#DCEBE6] text-sm font-medium text-[#DCEBE6] hover:text-[#8FB8AE] transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>All Projects</span>
+                  <ArrowRight className="w-4 h-4 text-[#8FB8AE] transition-transform duration-200 group-hover:translate-x-1" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="mf-glass-panel overflow-hidden">
+              {visibleProjects.length === 0 ? (
+                <div className="p-10 text-center space-y-3">
+                  <p className="text-sm text-[#8FB8AE]">
+                    No published initiatives match this scope filter yet.
+                  </p>
+                  {projectScope !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setProjectScope('all')}
+                      className="mf-btn-glass text-xs"
+                    >
+                      Show All Initiatives
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <div
+                    className="hidden md:grid md:grid-cols-12 gap-6 px-8 py-4 text-[11px] tracking-[0.14em] uppercase text-[#8FB8AE]/80 border-b border-[#DCEBE6]/12 bg-[#0A1412]/35"
+                    aria-hidden="true"
+                  >
+                    <span className="md:col-span-1">No.</span>
+                    <span className="md:col-span-5">Initiative</span>
+                    <span className="md:col-span-5">Overview</span>
+                    <span className="md:col-span-1 text-right">Open</span>
+                  </div>
+
+                  <div className="divide-y divide-[#DCEBE6]/12">
+                    {visibleProjects.map((project, idx) => (
+                      <Link
+                        key={project.id}
+                        to={`/projects?project=${project.slug}`}
+                        className="px-6 sm:px-8 py-7 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center group hover:bg-[#27524B]/32 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#DCEBE6]"
+                      >
+                        <span className="md:col-span-1 text-xs tabular-nums text-[#8FB8AE] group-hover:text-[#DCEBE6] transition-colors">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <div className="md:col-span-5 space-y-1.5 transition-transform duration-200 group-hover:translate-x-1">
+                          <h3 className="text-lg sm:text-[19px] font-medium tracking-[-0.01em] text-[#DCEBE6] group-hover:text-white transition-colors">
+                            {project.title}
+                          </h3>
+                          <p className="text-xs text-[#8FB8AE] tabular-nums">
+                            {project.category} ·{' '}
+                            {project.scope === 'corporate' ? 'RHT Ventures' : 'Personal'} ·{' '}
+                            {project.year || 'Active'}
+                          </p>
+                        </div>
+                        <p className="md:col-span-5 text-sm text-[#DCEBE6]/72 leading-[1.68] line-clamp-2">
+                          {project.summary}
+                        </p>
+                        <div className="md:col-span-1 md:text-right">
+                          <ArrowUpRight className="w-4 h-4 inline-block text-[#8FB8AE] transition-all duration-200 group-hover:text-[#DCEBE6] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           </div>
         </section>
-      )}
 
-      {/* 4. Selected Projects & Architectural Works */}
-      <section className="bg-[var(--rht-bg)] border-b border-[var(--rht-border)]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-24 sm:py-28 lg:py-32 space-y-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div className="space-y-4 max-w-2xl">
-              <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                04 · Selected Initiatives
-              </p>
-              <h2
-                className="font-normal text-4xl sm:text-5xl lg:text-[48px] leading-[1.04] tracking-[-0.02em] text-[var(--rht-text)] text-balance"
-                style={DISPLAY_SERIF_FONT}
-              >
-                Flagship Projects &amp; Architectural Works
-              </h2>
+        {/* 6. Corporate Visual Archive */}
+        {mediaGallery.length > 0 && (
+          <>
+            <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+              <div className="mf-divider" aria-hidden="true" />
             </div>
-            <Link
-              to="/projects"
-              className="group inline-flex items-center justify-between gap-6 pb-2.5 min-w-[170px] border-b border-[var(--rht-border)] hover:border-[var(--rht-accent)] text-sm font-medium text-[var(--rht-text)] hover:text-[var(--rht-accent)] transition-colors whitespace-nowrap shrink-0"
-            >
-              <span>All Projects</span>
-              <ArrowRight className="w-4 h-4 text-[var(--rht-accent)] transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
-          </div>
 
-          {featuredProjects.length === 0 ? (
-            <div className="py-14 border-y border-[var(--rht-border)] text-sm text-[var(--rht-text-muted)]">
-              Published corporate and personal initiatives will appear here.
-            </div>
-          ) : (
-            <div>
-              <div
-                className="hidden md:grid md:grid-cols-12 gap-6 pb-3.5 px-3 text-xs tracking-[0.06em] text-[var(--rht-text-muted)]/70 border-b border-[var(--rht-border)]"
-                aria-hidden="true"
-              >
-                <span className="md:col-span-1">No.</span>
-                <span className="md:col-span-5">Initiative</span>
-                <span className="md:col-span-5">Overview</span>
-                <span className="md:col-span-1" />
+            <section className="relative py-20 sm:py-24 lg:py-28">
+              <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 space-y-10">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div className="space-y-3">
+                    <p className="mf-kicker uppercase">05 · Architectural Studies</p>
+                    <h2 className="mf-display text-4xl sm:text-5xl leading-[1.06]">
+                      Corporate Visual Archive
+                    </h2>
+                    <span className="mf-rule" aria-hidden="true" />
+                  </div>
+                  <p className="text-xs tracking-[0.06em] text-[#8FB8AE]">
+                    Select any frame to inspect full-scale
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7">
+                  {mediaGallery.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={`Inspect ${item.caption}`}
+                      onClick={() => setLightboxItem(item)}
+                      className="mf-glass-panel mf-glass-panel-interactive group text-left overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DCEBE6]"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-[#0A1412]">
+                        <SafeImage
+                          src={item.url}
+                          alt={item.alt}
+                          className="w-full h-full object-cover group-hover:scale-[1.035] transition-transform duration-500"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1412]/55 via-transparent to-transparent"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="px-5 py-4 flex items-center justify-between gap-3">
+                        <p className="text-xs text-[#DCEBE6]/82 group-hover:text-[#DCEBE6] transition-colors">
+                          {item.caption}
+                        </p>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#8FB8AE] group-hover:text-[#DCEBE6] shrink-0 transition-colors" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="divide-y divide-[var(--rht-border)] border-t md:border-t-0 border-b border-[var(--rht-border)]">
-                {featuredProjects.map((project, idx) => (
-                  <Link
-                    key={project.id}
-                    to={`/projects?project=${project.slug}`}
-                    className="py-8 px-3 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center group hover:bg-[var(--rht-text)]/[0.025] transition-colors duration-200"
-                  >
-                    <span className="md:col-span-1 text-xs font-mono-tabular text-[var(--rht-accent)]/75 group-hover:text-[var(--rht-accent)] transition-colors">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="md:col-span-5 space-y-1.5 transition-transform duration-200 group-hover:translate-x-1">
-                      <h3 className="text-lg sm:text-[19px] font-display font-medium tracking-[-0.01em] text-[var(--rht-text)] group-hover:text-[var(--rht-accent)] transition-colors">
-                        {project.title}
-                      </h3>
-                      <p className="text-xs text-[var(--rht-text-muted)] tabular-nums">
-                        {project.category} · {project.scope === 'corporate' ? 'RHT Ventures' : 'Personal'} ·{' '}
-                        {project.year || 'Active'}
-                      </p>
-                    </div>
-                    <p className="md:col-span-5 text-sm text-[var(--rht-text-muted)] leading-[1.68] line-clamp-2">
-                      {project.summary}
-                    </p>
-                    <div className="md:col-span-1 md:text-right">
-                      <ArrowUpRight className="w-4 h-4 inline-block text-[var(--rht-text-muted)] transition-all duration-200 group-hover:text-[var(--rht-accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </div>
+            </section>
+          </>
+        )}
+
+        {/* 7. Direct Executive Collaboration Monolith */}
+        <section className="relative pt-6 pb-24 sm:pb-28 lg:pb-32">
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+            <div className="mf-glass-monolith overflow-hidden px-8 py-12 sm:px-14 sm:py-16 lg:px-16 lg:py-20">
+              <div className="mf-specular-edge" aria-hidden="true" />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                <div className="lg:col-span-8 space-y-4">
+                  <p className="mf-kicker uppercase">
+                    {mediaGallery.length > 0 ? '06' : '05'} · Direct Executive Channel
+                  </p>
+                  <h2 className="mf-display text-3xl sm:text-4xl lg:text-[48px] leading-[1.06]">
+                    Partnerships, Brand Enquiries &amp; Strategic Dialogue
+                  </h2>
+                  <span className="mf-rule" aria-hidden="true" />
+                  <p className="text-[15px] sm:text-base text-[#DCEBE6]/76 leading-[1.74] max-w-xl pt-1">
+                    Submit verified enquiries directly to the RHT Ventures Ltd. office or connect
+                    regarding any operating brand in the portfolio.
+                  </p>
+                </div>
+
+                <div className="lg:col-span-4 flex flex-col items-start lg:items-end gap-4">
+                  <Link to="/contact" className="mf-btn-primary group">
+                    <span>Contact RHT Ventures</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </Link>
-                ))}
+                  {executiveEmail && (
+                    <a
+                      href={`mailto:${executiveEmail}`}
+                      className="text-xs text-[#8FB8AE] hover:text-[#DCEBE6] transition-colors"
+                    >
+                      {executiveEmail}
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 5. Corporate Visual Archive */}
-      {mediaGallery.length > 0 && (
-        <section className="bg-[var(--rht-surface)] border-b border-[var(--rht-border)]">
-          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-24 sm:py-28 lg:py-32 space-y-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-3">
-                <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                  05 · Architectural Studies
-                </p>
-                <h2
-                  className="font-normal text-4xl sm:text-5xl leading-[1.04] tracking-[-0.02em] text-[var(--rht-text)]"
-                  style={DISPLAY_SERIF_FONT}
-                >
-                  Corporate Visual Archive
-                </h2>
-              </div>
-              <p className="text-xs font-mono-tabular tracking-[0.05em] text-[var(--rht-text-muted)]">
-                Select any frame to inspect full-scale
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {mediaGallery.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLightboxItem(item)}
-                  className="group text-left rounded-2xl overflow-hidden border border-[var(--rht-border)] bg-[var(--rht-bg)] focus:outline-none focus:ring-2 focus:ring-[var(--rht-accent)] transition-colors hover:border-[var(--rht-accent)]/45"
-                >
-                  <div className="aspect-[16/10] overflow-hidden bg-[#07080A]">
-                    <SafeImage
-                      src={item.url}
-                      alt={item.alt}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="px-5 py-4 flex items-center justify-between gap-3">
-                    <p className="text-xs text-[var(--rht-text-muted)] group-hover:text-[var(--rht-text)] transition-colors">
-                      {item.caption}
-                    </p>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[var(--rht-text-muted)] group-hover:text-[var(--rht-accent)] shrink-0 transition-colors" />
-                  </div>
-                </button>
-              ))}
             </div>
           </div>
         </section>
-      )}
+      </div>
 
-      {/* 6. Direct Executive Collaboration Strip */}
-      <section className="bg-[var(--rht-bg)]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-24 sm:py-28 lg:py-32">
-          <div className="relative overflow-hidden rounded-2xl border border-[var(--rht-border)] bg-[var(--rht-surface)] px-8 py-12 sm:px-14 sm:py-16 lg:px-16 lg:py-20">
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--rht-accent)]/45 to-transparent"
-              aria-hidden="true"
-            />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              <div className="lg:col-span-8 space-y-4">
-                <p className="text-xs font-mono-tabular tracking-[0.12em] text-[var(--rht-accent)]">
-                  {mediaGallery.length > 0 ? '06' : '05'} · Direct Executive Channel
-                </p>
-                <h2
-                  className="font-normal text-3xl sm:text-4xl lg:text-[46px] leading-[1.05] tracking-[-0.02em] text-[var(--rht-text)] text-balance"
-                  style={DISPLAY_SERIF_FONT}
-                >
-                  Partnerships, Brand Enquiries &amp; Strategic Dialogue
-                </h2>
-                <p className="text-[15px] sm:text-base text-[var(--rht-text-muted)] leading-[1.72] max-w-xl">
-                  Submit verified enquiries directly to the RHT Ventures Ltd. office or connect regarding any operating brand in the portfolio.
-                </p>
-              </div>
-              <div className="lg:col-span-4 flex flex-col items-start lg:items-end gap-4">
-                <Link
-                  to="/contact"
-                  className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-medium bg-[var(--rht-accent)] text-[#07080A] hover:bg-[var(--rht-accent-hover)] transition-colors whitespace-nowrap shrink-0"
-                  style={{ borderRadius: `${Math.min(12, siteSettings.theme.borderRadius)}px` }}
-                >
-                  <span>Contact RHT Ventures</span>
-                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
-                {executiveEmail && (
-                  <a
-                    href={`mailto:${executiveEmail}`}
-                    className="text-xs text-[var(--rht-text-muted)] hover:text-[var(--rht-accent)] transition-colors"
-                  >
-                    {executiveEmail}
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Accessible Lightbox Modal for Corporate Visual Archive */}
+      {/* Accessible Midnight Fern Frosted Lightbox Modal */}
       {lightboxItem && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={lightboxItem.caption}
-          className="fixed inset-0 z-50 bg-black/88 backdrop-blur-xs flex items-center justify-center p-6"
+          className="fixed inset-0 z-50 bg-[#0A1412]/88 backdrop-blur-md flex items-center justify-center p-6"
           onClick={() => setLightboxItem(null)}
         >
-          <div className="max-w-4xl w-full space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-4 text-sm text-[#F4F5F7]">
-              <span>{lightboxItem.caption}</span>
+          <div
+            className="mf-glass-monolith max-w-4xl w-full p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 text-sm text-[#DCEBE6]">
+              <span className="font-light tracking-[0.01em]">{lightboxItem.caption}</span>
               <button
                 type="button"
                 onClick={() => setLightboxItem(null)}
                 aria-label="Close media viewer"
-                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                className="p-2.5 rounded-xl bg-[#17322E]/80 border border-[#DCEBE6]/20 hover:bg-[#27524B] text-[#DCEBE6] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="rounded-xl overflow-hidden border border-white/15 bg-[#07080A]">
+            <div className="rounded-2xl overflow-hidden border border-[#DCEBE6]/18 bg-[#0A1412]">
               <SafeImage
                 src={lightboxItem.url}
                 alt={lightboxItem.alt}

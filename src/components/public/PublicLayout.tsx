@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { useEcosystem } from '../../context/EcosystemContext';
 import { normalizePublicNavHref, sanitizeUrl, selectHeaderNavigation } from '../../utils/ecosystem';
+import '../../styles/midnightFern.css';
 
 interface PublicLayoutProps {
   children?: React.ReactNode;
@@ -14,6 +15,13 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isRootHero = location.pathname === '/';
+  const isMidnightFernRoute =
+    location.pathname === '/' ||
+    location.pathname === '/home' ||
+    location.pathname === '/ventures' ||
+    location.pathname === '/about' ||
+    location.pathname === '/brands' ||
+    location.pathname === '/projects';
   const headerLinks = selectHeaderNavigation(navigationItems);
 
   const footerLinks = navigationItems
@@ -48,7 +56,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--rht-bg)] text-[var(--rht-text)]">
+    <div
+      className={`min-h-screen flex flex-col bg-[var(--rht-bg)] text-[var(--rht-text)] ${
+        isMidnightFernRoute ? 'mf-layout-scope' : ''
+      } ${isRootHero ? 'mf-root-hero' : ''}`}
+    >
       {/* Strict 3-Zone Top Bar Contract: [Wordmark] — [Single-line nav links] — [1 primary CTA] */}
       <header
         className={`${

@@ -6,13 +6,14 @@ import { useEcosystem } from '../context/EcosystemContext';
 import { NeuralFlash } from '../components/ui/neural-flash';
 import { SeoHead } from '../components/shared/SeoHead';
 
-const DISPLAY_SERIF_FONT: React.CSSProperties = {
-  fontFamily: "'Cormorant Garamond', Georgia, serif",
+const MIDNIGHT_DISPLAY_FONT: React.CSSProperties = {
+  fontFamily: "'Jost', 'Outfit', system-ui, -apple-system, sans-serif",
 };
 
 /**
  * Root landing view (/) showcasing solely the full-viewport 3D RHT Ventures
- * Hero front section. Corporate About content is served at /home.
+ * Hero front section crafted in the Midnight Fern brand palette & typography.
+ * Corporate About content is served at /home.
  */
 export const HomePage: React.FC = () => {
   const { founderProfile, corporateProfile, pages, siteSettings } = useEcosystem();
@@ -53,58 +54,72 @@ export const HomePage: React.FC = () => {
         }}
       />
 
-      {/* Full-Viewport 3D RHT Ventures Hero Front Section */}
-      <section className="relative min-h-[calc(100svh-65px)] flex items-center overflow-hidden bg-[#070B14]">
+      {/* Full-Viewport 3D RHT Ventures Hero Front Section — Midnight Fern */}
+      <section className="relative min-h-[calc(100svh-65px)] flex items-center overflow-hidden bg-[#0A1412]">
         <div className="absolute inset-0 z-0">
           <NeuralFlash
-            speed={0.55}
-            intensity={1.08}
-            backgroundColor="#070B14"
+            speed={0.52}
+            intensity={1.12}
+            backgroundColor="#0A1412"
             opacity={1}
             cursorInteraction={true}
-            cursorStrength={0.65}
+            cursorStrength={0.62}
             centerOffsetX={0}
             showRhtLogo3D={true}
-            atmosphere="lumea"
+            atmosphere="midnight-fern"
           />
         </div>
 
-        {/* Subtle radial edge vignette framing the centered 3D emblem and twin optical orbit rings */}
+        {/* Subtle Obsidian Fern radial framing vignette around the 3D centerpiece */}
         <div
-          className="absolute inset-0 z-10 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_42%,rgba(5,9,19,0.58)_100%)]"
+          className="absolute inset-0 z-10 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_40%,rgba(6,14,12,0.62)_100%)]"
           aria-hidden="true"
         />
 
-        {/* Diagonal Executive Framing: top-left corporate tagline & bottom-right action buttons */}
+        {/* Diagonal Executive Framing: top-left Midnight Fern typography & bottom-right CTAs */}
         <div
           ref={heroTextRef}
           className="relative z-20 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 w-full min-h-[calc(100svh-65px)] flex flex-col justify-between pt-8 pb-10 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-14 pointer-events-none"
         >
-          {/* Top-Left: Minimal aesthetic corporate tagline */}
-          <div className="self-start max-w-[440px] pointer-events-auto">
-            <div className="hero-reveal flex items-center gap-3 mb-3">
-              <span className="h-px w-7 bg-[#D9B67E]/85" aria-hidden="true" />
-              <span className="text-[12px] font-medium tracking-[0.12em] text-[#B7C6DE]/90">
+          {/* Top-Left: Reference-matched light geometric Jost corporate tagline */}
+          <div className="self-start max-w-[480px] pointer-events-auto">
+            <div className="hero-reveal flex items-center gap-3 mb-3.5">
+              <span className="h-px w-8 bg-[#8FB8AE]/85" aria-hidden="true" />
+              <span
+                className="text-[11px] font-normal uppercase tracking-[0.22em] text-[#8FB8AE]"
+                style={MIDNIGHT_DISPLAY_FONT}
+              >
                 RHT Ventures Ltd.
               </span>
             </div>
+
             <h1
-              className="hero-reveal font-normal text-[36px] sm:text-[42px] lg:text-[46px] xl:text-[50px] leading-[1.06] tracking-[-0.015em] text-[#F4F2EC] drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
-              style={DISPLAY_SERIF_FONT}
+              className="hero-reveal font-light text-[38px] sm:text-[46px] lg:text-[52px] xl:text-[56px] leading-[1.04] tracking-[-0.02em] text-[#DCEBE6] drop-shadow-[0_6px_28px_rgba(4,12,10,0.82)]"
+              style={MIDNIGHT_DISPLAY_FONT}
             >
               <span className="block whitespace-nowrap">Beyond Today,</span>
-              <span className="block whitespace-nowrap italic text-[#EAD6B3]">Into Tomorrow</span>
+              <span className="block whitespace-nowrap text-[#8FB8AE]">Into Tomorrow</span>
             </h1>
+
+            <div className="hero-reveal mt-5 space-y-2.5">
+              <span className="mf-rule" aria-hidden="true" />
+              <p
+                className="text-[11px] uppercase tracking-[0.2em] text-[#8FB8AE]/85"
+                style={MIDNIGHT_DISPLAY_FONT}
+              >
+                Multi-Brand Holding Ecosystem
+              </p>
+            </div>
           </div>
 
           {/* Mobile spacer giving the centered 3D RHT emblem generous room */}
           <div className="h-[34vh] md:hidden" aria-hidden="true" />
 
-          {/* Bottom-Right: Dedicated executive button component only */}
+          {/* Bottom-Right: Crisp non-blurred executive CTA cluster (safe over WebGL) */}
           <div className="hero-reveal self-end mt-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto pointer-events-auto">
             <Link
               to={heroCtaHref}
-              className="group inline-flex items-center justify-center gap-3 px-7 py-4 min-h-[54px] rounded-xl bg-[#D9B67E] hover:bg-[#E7C998] text-[#070B14] text-[15px] font-semibold tracking-[0.01em] shadow-[0_12px_32px_rgba(0,0,0,0.48)] transition-all duration-200 whitespace-nowrap shrink-0"
+              className="group inline-flex items-center justify-center gap-3 px-7 py-4 min-h-[54px] rounded-[14px] bg-[#DCEBE6] hover:bg-[#8FB8AE] text-[#0A1412] text-[15px] font-semibold tracking-[0.01em] shadow-[0_14px_34px_rgba(4,12,10,0.58)] transition-all duration-200 whitespace-nowrap shrink-0"
             >
               <span>{heroSection?.ctaLabel || 'Explore Ventures'}</span>
               <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -112,10 +127,10 @@ export const HomePage: React.FC = () => {
 
             <Link
               to="/Md.Rahat.Iqbal"
-              className="group inline-flex items-center justify-center gap-2.5 px-7 py-4 min-h-[54px] rounded-xl bg-[#0E1728]/95 hover:bg-[#172540] text-[#F4F2EC] border border-[#8AB4F8]/40 hover:border-[#D9B67E]/75 text-[15px] font-medium tracking-[0.01em] shadow-[0_12px_32px_rgba(0,0,0,0.42)] transition-all duration-200 whitespace-nowrap shrink-0"
+              className="group inline-flex items-center justify-center gap-2.5 px-7 py-4 min-h-[54px] rounded-[14px] bg-[#17322E]/95 hover:bg-[#27524B] text-[#DCEBE6] border border-[#8FB8AE]/45 hover:border-[#DCEBE6]/70 text-[15px] font-medium tracking-[0.01em] shadow-[0_14px_34px_rgba(4,12,10,0.48)] transition-all duration-200 whitespace-nowrap shrink-0"
             >
               <span>Meet the Founder</span>
-              <ArrowUpRight className="w-4 h-4 text-[#D9B67E] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ArrowUpRight className="w-4 h-4 text-[#8FB8AE] group-hover:text-[#DCEBE6] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
         </div>
@@ -125,7 +140,7 @@ export const HomePage: React.FC = () => {
           className="absolute bottom-6 inset-x-0 z-20 flex justify-center pointer-events-none select-none"
           aria-hidden="true"
         >
-          <span className="text-[#9EC6FF]/65 text-sm leading-none font-light">+</span>
+          <span className="text-[#8FB8AE]/70 text-sm leading-none font-light">+</span>
         </div>
       </section>
     </div>

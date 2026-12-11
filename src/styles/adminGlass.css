@@ -1,0 +1,387 @@
+/* ==========================================================================
+   RHT VENTURES ADMIN DASHBOARD — SMOKED-GRAPHITE FROSTED GLASS THEME
+   Strictly scoped under .admin-glass-root so public routes remain untouched.
+   ========================================================================== */
+
+.admin-glass-root {
+  --adm-bg: #070709;
+  --adm-glass-bg: linear-gradient(
+    162deg,
+    rgba(39, 40, 49, 0.72) 0%,
+    rgba(25, 26, 33, 0.78) 48%,
+    rgba(19, 20, 26, 0.84) 100%
+  );
+  --adm-glass-card: linear-gradient(
+    158deg,
+    rgba(35, 36, 45, 0.62) 0%,
+    rgba(21, 22, 28, 0.72) 100%
+  );
+  --adm-well: rgba(10, 11, 15, 0.56);
+  --adm-well-strong: rgba(8, 9, 13, 0.74);
+  --adm-border: rgba(255, 255, 255, 0.13);
+  --adm-border-soft: rgba(255, 255, 255, 0.085);
+  --adm-border-hover: rgba(255, 255, 255, 0.22);
+  --adm-text: #f5f6f9;
+  --adm-text-secondary: #b4b7c4;
+  --adm-text-muted: #8b8e9c;
+  --adm-violet: #a855f7;
+  --adm-violet-bright: #c084fc;
+  --adm-violet-soft: rgba(168, 85, 247, 0.16);
+  --adm-violet-border: rgba(192, 132, 252, 0.44);
+
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--adm-bg);
+  color: var(--adm-text);
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+/* Fixed Minimal Monochrome Sculpted Silk Wallpaper Backdrop */
+.admin-glass-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #070709;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: scale(1.03);
+}
+
+.admin-glass-wallpaper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(85% 75% at 50% 48%, rgba(7, 7, 10, 0.12) 0%, rgba(7, 7, 10, 0.54) 72%, rgba(5, 5, 7, 0.84) 100%),
+    linear-gradient(180deg, rgba(8, 8, 11, 0.34) 0%, rgba(8, 8, 11, 0.14) 48%, rgba(6, 6, 8, 0.48) 100%);
+}
+
+/* Primary Frosted Smoked-Graphite Floating Shell (Sidebar & Main Workspace) */
+@layer components {
+  .admin-glass-shell {
+    position: relative;
+    background: var(--adm-glass-bg);
+    backdrop-filter: blur(30px) saturate(128%);
+    -webkit-backdrop-filter: blur(30px) saturate(128%);
+    border: 1px solid var(--adm-border);
+    box-shadow:
+      0 28px 72px -18px rgba(0, 0, 0, 0.78),
+      0 8px 24px -8px rgba(0, 0, 0, 0.52),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 1px 0 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .admin-glass-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.015) 36%,
+      rgba(255, 255, 255, 0) 68%
+    );
+    z-index: 0;
+  }
+
+  .admin-glass-shell > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Minimal Top-Right Window Chrome Strip (— □ ×) */
+.admin-window-chrome {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: rgba(10, 11, 15, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.admin-window-chrome-btn {
+  width: 22px;
+  height: 18px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8b8e9c;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.admin-window-chrome-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-window-chrome-btn:focus-visible {
+  outline: 2px solid var(--adm-violet-bright);
+  outline-offset: 1px;
+}
+
+/* Recessed Dark Sidebar Search Well */
+.admin-sidebar-search {
+  background: rgba(11, 12, 16, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-sidebar-search:focus-within {
+  background: rgba(11, 12, 16, 0.78);
+  border-color: rgba(192, 132, 252, 0.48);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 0 3px rgba(168, 85, 247, 0.14);
+}
+
+/* Signature Sidebar Menu Item + Left-Edge Luminous Violet Active Indicator */
+.admin-nav-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  color: #9699a6;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.admin-nav-btn:hover {
+  color: #eef0f6;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-nav-btn:focus-visible {
+  outline: 2px solid var(--adm-violet-bright);
+  outline-offset: -2px;
+}
+
+.admin-nav-btn.is-active {
+  color: #ffffff;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 85, 247, 0.22) 0%,
+    rgba(168, 85, 247, 0.09) 34%,
+    rgba(168, 85, 247, 0.02) 72%,
+    rgba(168, 85, 247, 0) 100%
+  );
+}
+
+/* Crisp Vertical Neon-Violet Edge Bar on Active Navigation Row */
+.admin-nav-btn.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 28px;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #e0b3ff 0%, #b56bff 48%, #9333ea 100%);
+  box-shadow:
+    0 0 12px 2px rgba(181, 107, 255, 0.78),
+    2px 0 24px 4px rgba(168, 85, 247, 0.45);
+}
+
+/* Subtle Violet Aura Spill Behind Left Edge of Active Row */
+.admin-nav-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 36px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.46) 0%, rgba(168, 85, 247, 0) 72%);
+  pointer-events: none;
+}
+
+/* Signature Vibrant Purple Unread / Count Pill Badge */
+.admin-violet-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: linear-gradient(135deg, #c06bff 0%, #9333ea 100%);
+  box-shadow:
+    0 2px 10px rgba(168, 85, 247, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+/* Collapsed Icon-Rail Luminous Notification Dot (matching reference rail) */
+.admin-rail-badge-dot {
+  position: absolute;
+  top: 6px;
+  right: 17px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #d896ff;
+  box-shadow: 0 0 9px 2px rgba(192, 107, 255, 0.85);
+}
+
+/* Custom Subtle Scrollbar Inside Admin Workspace */
+.admin-glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.admin-glass-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-glass-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+.admin-glass-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* ==========================================================================
+   UNIFIED SMOKED-GLASS & VIOLET HARMONIZATION FOR ALL 10 ADMIN CMS SUB-PANELS
+   Strictly scoped inside .admin-glass-workspace so public site pages and
+   isolated brand color swatches (inline styles) are never affected.
+   ========================================================================== */
+
+.admin-glass-workspace .bg-\[\#0D0F14\] {
+  background: var(--adm-glass-card);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-glass-workspace .bg-\[\#0A0C11\],
+.admin-glass-workspace .bg-\[\#0A0C10\]\/95,
+.admin-glass-workspace .bg-\[\#0A0C10\] {
+  background-color: rgba(16, 17, 23, 0.72);
+}
+
+.admin-glass-workspace .bg-\[\#07080A\],
+.admin-glass-workspace .bg-\[\#040507\] {
+  background-color: var(--adm-well);
+}
+
+.admin-glass-workspace .bg-\[\#111520\] {
+  background-color: rgba(14, 15, 21, 0.72);
+}
+
+.admin-glass-workspace input:not([type='color']):not([type='checkbox']):not([type='range']),
+.admin-glass-workspace select,
+.admin-glass-workspace textarea {
+  background-color: rgba(10, 11, 15, 0.62);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f6f9;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.admin-glass-workspace input:not([type='color']):not([type='checkbox']):not([type='range']):focus,
+.admin-glass-workspace select:focus,
+.admin-glass-workspace textarea:focus {
+  outline: none;
+  background-color: rgba(10, 11, 15, 0.8);
+  border-color: rgba(192, 132, 252, 0.52);
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.14);
+}
+
+.admin-glass-workspace option {
+  background-color: #14151b;
+  color: #f5f6f9;
+}
+
+/* Harmonize legacy champagne gold CMS accents inside Admin workspace -> Smoked-Glass Electric Violet */
+.admin-glass-workspace .text-\[\#C8A97E\],
+.admin-glass-workspace .text-\[\#E5CFA8\] {
+  color: #c792ff;
+}
+
+.admin-glass-workspace .bg-\[\#C8A97E\] {
+  background: linear-gradient(135deg, #b56bff 0%, #9333ea 100%);
+  color: #ffffff;
+  box-shadow:
+    0 6px 20px -6px rgba(168, 85, 247, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.admin-glass-workspace .bg-\[\#C8A97E\]:hover {
+  background: linear-gradient(135deg, #c280ff 0%, #a144f4 100%);
+}
+
+.admin-glass-workspace .bg-\[\#C8A97E\]\/8,
+.admin-glass-workspace .bg-\[\#C8A97E\]\/10,
+.admin-glass-workspace .bg-\[\#C8A97E\]\/12,
+.admin-glass-workspace .bg-\[\#C8A97E\]\/15,
+.admin-glass-workspace .bg-\[\#C8A97E\]\/20 {
+  background-color: rgba(168, 85, 247, 0.14);
+}
+
+.admin-glass-workspace .border-\[\#C8A97E\],
+.admin-glass-workspace .border-\[\#C8A97E\]\/65,
+.admin-glass-workspace .border-\[\#C8A97E\]\/60,
+.admin-glass-workspace .border-\[\#C8A97E\]\/45,
+.admin-glass-workspace .border-\[\#C8A97E\]\/40,
+.admin-glass-workspace .border-\[\#C8A97E\]\/35,
+.admin-glass-workspace .border-\[\#C8A97E\]\/30,
+.admin-glass-workspace .border-\[\#C8A97E\]\/25 {
+  border-color: rgba(192, 132, 252, 0.42);
+}
+
+.admin-glass-workspace .hover\:border-\[\#C8A97E\]:hover,
+.admin-glass-workspace .hover\:border-\[\#C8A97E\]\/60:hover,
+.admin-glass-workspace .hover\:border-\[\#C8A97E\]\/45:hover,
+.admin-glass-workspace .hover\:border-\[\#C8A97E\]\/40:hover {
+  border-color: rgba(192, 132, 252, 0.58);
+}
+
+.admin-glass-workspace .hover\:text-\[\#C8A97E\]:hover {
+  color: #d4a8ff;
+}
+
+.admin-glass-workspace .hover\:bg-\[\#C8A97E\]\/10:hover,
+.admin-glass-workspace .hover\:bg-\[\#C8A97E\]\/12:hover {
+  background-color: rgba(168, 85, 247, 0.16);
+}
+
+.admin-glass-workspace .accent-\[\#C8A97E\] {
+  accent-color: #a855f7;
+}
+
+.admin-glass-workspace .ring-\[\#C8A97E\] {
+  --tw-ring-color: rgba(192, 132, 252, 0.7);
+}
+
+/* Modal backdrops inside Admin workspace get frosted smoked depth */
+.admin-glass-workspace [role='dialog'] {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}

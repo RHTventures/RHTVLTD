@@ -380,6 +380,142 @@ const LUMEA_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+const MIDNIGHT_FERN_FRAGMENT_SHADER = /* glsl */ `
+  precision highp float;
+
+  varying vec2 vUv;
+
+  uniform float uTime;
+  uniform vec2 uResolution;
+  uniform vec2 uPointer;
+  uniform float uCenterOffsetX;
+  uniform float uIntensity;
+  uniform vec3 uBgColor;
+  uniform float uBgAlpha;
+  uniform float uOpacity;
+  uniform float uCursorStrength;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+  }
+
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbmMist(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 m = mat2(0.80, -0.60, 0.60, 0.80);
+    for (int i = 0; i < 4; i++) {
+      v += a * valueNoise(p);
+      p = m * p * 2.02 + vec2(11.3, -8.7);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 res = max(uResolution, vec2(1.0));
+    float aspect = res.x / res.y;
+
+    // Aspect-corrected centered space
+    vec2 uv = (vUv - 0.5) * 2.0;
+    uv.x *= aspect;
+
+    vec2 center = vec2(uCenterOffsetX * aspect, 0.0);
+    vec2 p = uv - center;
+    float t = uTime * 0.20;
+
+    // Exact 6-color Midnight Fern palette in normalized sRGB space
+    vec3 obsidianFern = vec3(0.039, 0.078, 0.071);   // #0A1412
+    vec3 midnightPine = vec3(0.090, 0.196, 0.180);   // #17322E
+    vec3 deepFern     = vec3(0.153, 0.322, 0.294);   // #27524B
+    vec3 canopySage   = vec3(0.302, 0.482, 0.451);   // #4D7B73
+    vec3 mistedEuc    = vec3(0.561, 0.722, 0.682);   // #8FB8AE
+    vec3 morningDew   = vec3(0.863, 0.922, 0.902);   // #DCEBE6
+
+    // Organic deep obsidian-pine base depth
+    float baseGrad = smoothstep(-1.15, 1.05, p.y * 0.52 - p.x * 0.24);
+    vec3 voidBase = mix(uBgColor, mix(obsidianFern, midnightPine * 0.62, baseGrad), 0.82);
+
+    // Diagonal upper-left botanical sunlight shaft through forest mist (echoing reference lighting)
+    vec2 beamOrigin = vec2(-0.72 * aspect * 0.55 + uPointer.x * 0.07 * uCursorStrength, 1.44);
+    vec2 beamDir = normalize(vec2(0.42, -0.907));
+    vec2 rel = p - beamOrigin;
+    float along = dot(rel, beamDir);
+    float across = dot(rel, vec2(-beamDir.y, beamDir.x));
+
+    float coneProgress = clamp(along / 2.95, 0.0, 1.0);
+    float coneHalfWidth = mix(0.28, 1.32, coneProgress);
+    float shaftCore = exp(-pow(across / max(0.20, coneHalfWidth * 0.58), 2.0));
+    float shaftWide = exp(-pow(across / max(0.30, coneHalfWidth * 1.18), 2.0));
+    float verticalFade = smoothstep(-0.12, 0.42, along) * smoothstep(3.35, 0.80, along);
+
+    // Slow layered forest mist drifting quietly across the diagonal light
+    float mistA = fbmMist(vec2(across * 1.85 + t * 0.14, along * 1.25 - t * 0.22));
+    float mistB = fbmMist(vec2(p.x * 1.55 - t * 0.12, p.y * 1.45 - t * 0.18) + vec2(3.8, -2.6));
+    float rayStriations = 0.76 + 0.24 * sin(across * 6.8 + mistA * 3.6);
+    float mistDensity = mix(0.58, 1.24, mistA * 0.62 + mistB * 0.38);
+
+    float beamVolume = (shaftCore * 0.58 + shaftWide * 0.42) * verticalFade * mistDensity * rayStriations;
+
+    // Luminous canopy sanctuary halo behind the centered 3D RHT emblem for sculptural separation
+    float centerHalo = exp(-dot(p * vec2(0.82, 0.98), p * vec2(0.82, 0.98)) * 1.38);
+    float centerMist = centerHalo * (0.72 + 0.28 * mistB);
+    float tightCoreGlow = exp(-dot(p * vec2(1.15, 1.15), p * vec2(1.15, 1.15)) * 2.15);
+
+    // Subtle counter-tilted eucalyptus atmospheric bands echoing the twin 3D orbital rings
+    vec2 upperArc = (p - vec2(-0.08, 0.46)) * vec2(0.50, 1.82);
+    vec2 lowerArc = (p - vec2(0.08, -0.48)) * vec2(0.54, 1.88);
+    float upperGlow = exp(-dot(upperArc, upperArc) * 1.50) * (0.58 + 0.42 * mistA);
+    float lowerGlow = exp(-dot(lowerArc, lowerArc) * 1.60) * (0.58 + 0.42 * mistB);
+
+    // Gentle cursor-reactive morning dew whisper in the mist
+    vec2 cursorPos = vec2(uPointer.x * aspect, uPointer.y);
+    float cursorGlow = exp(-dot(uv - cursorPos, uv - cursorPos) * 4.8) * 0.052 * uCursorStrength;
+
+    vec3 atmos =
+      mix(canopySage, morningDew, 0.42) * beamVolume * 0.36 +
+      mix(deepFern, mistedEuc, 0.48) * centerMist * 0.34 +
+      mistedEuc * tightCoreGlow * 0.11 +
+      canopySage * (upperGlow * 0.15 + lowerGlow * 0.13) +
+      morningDew * cursorGlow;
+
+    atmos *= clamp(uIntensity, 0.5, 1.6);
+
+    // Deep obsidian-fern perimeter vignette keeping top-left typography and bottom-right CTAs effortless to read
+    float radialDist = length(vec2(uv.x / max(1.0, aspect), uv.y));
+    float vignette = smoothstep(1.58, 0.22, radialDist);
+    vec3 col = voidBase + atmos * mix(0.24, 1.0, vignette);
+
+    // Filmic soft shoulder + ultra-fine darkroom grain to prevent 8-bit color banding
+    col = col / (1.0 + col * 0.20);
+    float grain = (hash21(gl_FragCoord.xy + fract(uTime * 0.07) * 53.0) - 0.5) * 0.020;
+    col = max(vec3(0.0), col + grain);
+
+    // Clean lower-edge transition into Obsidian Fern (#0A1412)
+    float bottomMix = 1.0 - smoothstep(0.0, 0.20, vUv.y);
+    float easedBottomMix = bottomMix * bottomMix * (3.0 - 2.0 * bottomMix);
+    float seamCenterGlow = exp(-pow(uv.x / max(0.85, aspect * 0.62), 2.0)) * 0.022;
+    vec3 lowerSurfaceTone = obsidianFern + canopySage * seamCenterGlow;
+    col = mix(col, lowerSurfaceTone, easedBottomMix);
+
+    vec3 finalRgb = mix(uBgColor, col, clamp(uOpacity, 0.0, 1.0));
+    float finalAlpha = uBgAlpha > 0.5 ? 1.0 : clamp(uOpacity, 0.0, 1.0);
+    gl_FragColor = vec4(finalRgb, finalAlpha);
+  }
+`;
+
 export const NeuralFlash: React.FC<NeuralFlashProps> = ({
   speed = 0.6,
   iterations = 12,
@@ -540,7 +676,11 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
       uniforms,
       vertexShader: VERTEX_SHADER,
       fragmentShader:
-        activeAtmosphere === 'lumea' ? LUMEA_FRAGMENT_SHADER : FRAGMENT_SHADER,
+        activeAtmosphere === 'midnight-fern'
+          ? MIDNIGHT_FERN_FRAGMENT_SHADER
+          : activeAtmosphere === 'lumea'
+            ? LUMEA_FRAGMENT_SHADER
+            : FRAGMENT_SHADER,
       transparent: isTransparentBg,
       depthTest: false,
       depthWrite: false,

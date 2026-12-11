@@ -1,0 +1,332 @@
+/* ==========================================================================
+   RHT VENTURES — EXPLORE VENTURES PAGE ("MIDNIGHT FERN" SYSTEM)
+   Exact 6-Color Brand Palette from Reference:
+     #0A1412  Obsidian Fern (Deepest Canvas)
+     #17322E  Midnight Pine (Primary Structural Depth)
+     #27524B  Deep Fern (Elevated Frosted Surface)
+     #4D7B73  Canopy Sage (Atmospheric Mid-tone & Hairline Accent)
+     #8FB8AE  Misted Eucalyptus (Secondary Legible Accent & Dividers)
+     #DCEBE6  Morning Dew (Crisp Luminous Foreground & Primary CTA)
+   Strictly scoped under .mf-ventures-root and .mf-layout-scope.
+   ========================================================================== */
+
+.mf-layout-scope {
+  --rht-bg: #0a1412;
+  --rht-surface: #112420;
+  --rht-surface-elevated: #17322e;
+  --rht-border: rgba(220, 235, 230, 0.14);
+  --rht-text: #dcebe6;
+  --rht-text-muted: #8fb8ae;
+  --rht-accent: #dcebe6;
+  --rht-accent-hover: #8fb8ae;
+  background-color: #0a1412;
+  color: #dcebe6;
+}
+
+.mf-layout-scope > header {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 20, 18, 0.86) 0%,
+    rgba(23, 50, 46, 0.68) 100%
+  ) !important;
+  border-bottom: 1px solid rgba(220, 235, 230, 0.14) !important;
+  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+}
+
+.mf-layout-scope.mf-root-hero > header {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 20, 18, 0.96) 0%,
+    rgba(18, 39, 35, 0.94) 100%
+  ) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.mf-layout-scope > footer {
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 20, 18, 0.94) 0%,
+    rgba(16, 36, 32, 0.96) 100%
+  ) !important;
+  border-top: 1px solid rgba(220, 235, 230, 0.14) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.mf-ventures-root,
+.mf-modal-portal {
+  --mf-obsidian: #0a1412;
+  --mf-pine: #17322e;
+  --mf-fern: #27524b;
+  --mf-sage: #4d7b73;
+  --mf-eucalyptus: #8fb8ae;
+  --mf-dew: #dcebe6;
+
+  --mf-font-display: 'Jost', 'Outfit', system-ui, -apple-system, sans-serif;
+  --mf-font-body: 'Outfit', 'Jost', system-ui, -apple-system, sans-serif;
+
+  color: var(--mf-dew);
+  font-family: var(--mf-font-body);
+  color-scheme: dark;
+}
+
+.mf-ventures-root {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--mf-obsidian);
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.mf-ventures-root ::selection {
+  background-color: rgba(143, 184, 174, 0.32);
+  color: #dcebe6;
+}
+
+/* Fixed Misty Botanical Fern Backdrop (matching reference lighting & depth) */
+.mf-backdrop-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #0a1412;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: scale(1.03);
+}
+
+.mf-backdrop-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      62% 52% at 14% 12%,
+      rgba(220, 235, 230, 0.14) 0%,
+      rgba(143, 184, 174, 0.08) 34%,
+      rgba(10, 20, 18, 0) 72%
+    ),
+    radial-gradient(
+      76% 68% at 78% 72%,
+      rgba(39, 82, 75, 0.24) 0%,
+      rgba(23, 50, 46, 0.34) 48%,
+      rgba(10, 20, 18, 0.72) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 20, 18, 0.36) 0%,
+      rgba(10, 20, 18, 0.48) 38%,
+      rgba(10, 20, 18, 0.68) 72%,
+      rgba(10, 20, 18, 0.84) 100%
+    );
+}
+
+/* Reference-Matched Light Geometric Display Typography */
+.mf-display {
+  font-family: var(--mf-font-display);
+  font-weight: 300;
+  letter-spacing: -0.018em;
+  color: var(--mf-dew);
+  text-wrap: balance;
+}
+
+.mf-kicker {
+  font-family: var(--mf-font-display);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--mf-eucalyptus);
+}
+
+.mf-rule {
+  display: block;
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(220, 235, 230, 0.72) 0%,
+    rgba(143, 184, 174, 0.28) 100%
+  );
+}
+
+/* Signature Midnight Fern Frosted Glass Monolith (Reference Tile Exact Materiality) */
+.mf-glass-monolith {
+  position: relative;
+  border-radius: 28px;
+  background: linear-gradient(
+    148deg,
+    rgba(77, 123, 115, 0.22) 0%,
+    rgba(39, 82, 75, 0.34) 34%,
+    rgba(23, 50, 46, 0.58) 72%,
+    rgba(10, 20, 18, 0.76) 100%
+  );
+  backdrop-filter: blur(28px) saturate(124%);
+  -webkit-backdrop-filter: blur(28px) saturate(124%);
+  border: 1px solid rgba(220, 235, 230, 0.22);
+  box-shadow:
+    0 28px 72px -24px rgba(4, 10, 9, 0.78),
+    inset 0 1px 0 rgba(220, 235, 230, 0.28),
+    inset 1px 0 0 rgba(220, 235, 230, 0.12),
+    inset 0 -1px 0 rgba(10, 20, 18, 0.55);
+}
+
+.mf-glass-panel {
+  position: relative;
+  border-radius: 22px;
+  background: linear-gradient(
+    154deg,
+    rgba(39, 82, 75, 0.28) 0%,
+    rgba(23, 50, 46, 0.54) 56%,
+    rgba(10, 20, 18, 0.72) 100%
+  );
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  border: 1px solid rgba(220, 235, 230, 0.16);
+  box-shadow:
+    0 18px 46px -22px rgba(4, 10, 9, 0.7),
+    inset 0 1px 0 rgba(220, 235, 230, 0.18);
+  transition:
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-glass-panel-interactive:hover {
+  border-color: rgba(220, 235, 230, 0.34);
+  transform: translateY(-2px);
+}
+
+/* Recessed Botanical Input & Segmented Rail */
+.mf-recessed-rail {
+  background: rgba(10, 20, 18, 0.64);
+  border: 1px solid rgba(143, 184, 174, 0.22);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 4px rgba(4, 10, 9, 0.45);
+}
+
+/* Primary Luminous Dew CTA (high contrast: #0A1412 on #DCEBE6 = >14:1) */
+.mf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 26px;
+  border-radius: 14px;
+  background-color: #dcebe6;
+  color: #0a1412;
+  font-family: var(--mf-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow:
+    0 10px 28px -10px rgba(4, 10, 9, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-btn-primary:hover {
+  background-color: #8fb8ae;
+  color: #0a1412;
+  transform: translateY(-1px);
+}
+
+.mf-btn-primary:focus-visible {
+  outline: 2px solid #dcebe6;
+  outline-offset: 3px;
+}
+
+/* Secondary Frosted Glass Button */
+.mf-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: rgba(39, 82, 75, 0.44);
+  border: 1px solid rgba(220, 235, 230, 0.24);
+  color: #dcebe6;
+  font-family: var(--mf-font-body);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-btn-glass:hover {
+  background: rgba(77, 123, 115, 0.52);
+  border-color: rgba(220, 235, 230, 0.44);
+  color: #ffffff;
+}
+
+.mf-btn-glass:focus-visible {
+  outline: 2px solid #8fb8ae;
+  outline-offset: 3px;
+}
+
+/* FlowingMenu Midnight Fern Harmonization */
+.mf-ventures-root .flowing-menu {
+  background: transparent !important;
+  font-family: var(--mf-font-display);
+}
+
+.mf-ventures-root .flowing-menu__label-text {
+  font-family: var(--mf-font-display);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+
+.mf-ventures-root .flowing-menu__meta {
+  color: rgba(143, 184, 174, 0.85);
+}
+
+/* Subtle horizontal specular sheen along top edge of monoliths */
+.mf-specular-edge {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 28px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(220, 235, 230, 0) 0%,
+    rgba(220, 235, 230, 0.48) 32%,
+    rgba(143, 184, 174, 0.38) 68%,
+    rgba(220, 235, 230, 0) 100%
+  );
+}
+
+/* Clean hairline section divider */
+.mf-divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(143, 184, 174, 0) 0%,
+    rgba(143, 184, 174, 0.24) 24%,
+    rgba(220, 235, 230, 0.24) 50%,
+    rgba(143, 184, 174, 0.24) 76%,
+    rgba(143, 184, 174, 0) 100%
+  );
+}

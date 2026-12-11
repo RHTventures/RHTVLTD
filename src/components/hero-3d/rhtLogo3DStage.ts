@@ -18,7 +18,7 @@ import {
   shouldAutoResetOrbit,
 } from './rhtLogoGeometry';
 
-export type RhtAtmosphereMode = 'neural' | 'lumea';
+export type RhtAtmosphereMode = 'neural' | 'lumea' | 'midnight-fern';
 
 export interface RhtLogo3DStage {
   scene: THREE.Scene;
@@ -174,17 +174,24 @@ function createAnodizedCarbonTexture(maxAnisotropy: number): THREE.CanvasTexture
 /**
  * Soft radial depth shadow plane kept fixed on the anchor behind the spinning shield.
  */
-function createRadialDepthShadowTexture(): THREE.CanvasTexture {
+function createRadialDepthShadowTexture(isMidnightFern: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 124);
-    grad.addColorStop(0.0, 'rgba(4, 9, 18, 0.66)');
-    grad.addColorStop(0.45, 'rgba(6, 13, 26, 0.36)');
-    grad.addColorStop(0.75, 'rgba(8, 18, 36, 0.10)');
-    grad.addColorStop(1.0, 'rgba(8, 18, 36, 0.0)');
+    if (isMidnightFern) {
+      grad.addColorStop(0.0, 'rgba(4, 12, 10, 0.72)');
+      grad.addColorStop(0.45, 'rgba(10, 20, 18, 0.42)');
+      grad.addColorStop(0.75, 'rgba(16, 36, 32, 0.14)');
+      grad.addColorStop(1.0, 'rgba(10, 20, 18, 0.0)');
+    } else {
+      grad.addColorStop(0.0, 'rgba(4, 9, 18, 0.66)');
+      grad.addColorStop(0.45, 'rgba(6, 13, 26, 0.36)');
+      grad.addColorStop(0.75, 'rgba(8, 18, 36, 0.10)');
+      grad.addColorStop(1.0, 'rgba(8, 18, 36, 0.0)');
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 256, 256);
   }
@@ -197,17 +204,24 @@ function createRadialDepthShadowTexture(): THREE.CanvasTexture {
 /**
  * Soft glowing circular sprite for delicate orbiting luxury micro-motes.
  */
-function createMoteSpriteTexture(): THREE.CanvasTexture {
+function createMoteSpriteTexture(isMidnightFern: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
-    grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
-    grad.addColorStop(0.32, 'rgba(235, 245, 255, 0.55)');
-    grad.addColorStop(0.72, 'rgba(180, 215, 255, 0.12)');
-    grad.addColorStop(1.0, 'rgba(180, 215, 255, 0.0)');
+    if (isMidnightFern) {
+      grad.addColorStop(0.0, 'rgba(240, 250, 247, 1.0)');
+      grad.addColorStop(0.32, 'rgba(220, 235, 230, 0.58)');
+      grad.addColorStop(0.72, 'rgba(143, 184, 174, 0.14)');
+      grad.addColorStop(1.0, 'rgba(77, 123, 115, 0.0)');
+    } else {
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      grad.addColorStop(0.32, 'rgba(235, 245, 255, 0.55)');
+      grad.addColorStop(0.72, 'rgba(180, 215, 255, 0.12)');
+      grad.addColorStop(1.0, 'rgba(180, 215, 255, 0.0)');
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 64, 64);
   }
@@ -229,7 +243,8 @@ export function createRhtLogo3DStage(
   initialHeight: number,
   atmosphere: RhtAtmosphereMode = 'neural'
 ): RhtLogo3DStage {
-  const isLumea = atmosphere === 'lumea';
+  const isMidnightFern = atmosphere === 'midnight-fern';
+  const isLumea = atmosphere === 'lumea' || isMidnightFern;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(
     33,
@@ -251,8 +266,8 @@ export function createRhtLogo3DStage(
   const maxAnisotropy = isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy();
   const brushedMetalTex = createBrushedMetalTexture(maxAnisotropy);
   const anodizedCarbonTex = createAnodizedCarbonTexture(maxAnisotropy);
-  const depthShadowTex = createRadialDepthShadowTexture();
-  const moteSpriteTex = createMoteSpriteTexture();
+  const depthShadowTex = createRadialDepthShadowTexture(isMidnightFern);
+  const moteSpriteTex = createMoteSpriteTexture(isMidnightFern);
 
   const geometriesToDispose: THREE.BufferGeometry[] = [];
   const materialsToDispose: THREE.Material[] = [];
@@ -272,152 +287,175 @@ export function createRhtLogo3DStage(
     return m;
   };
 
-  // --- Balanced 360° Luxury Studio Lighting Rig (Warm Champagne Key / Cool Sapphire Rim) ---
+  // --- Balanced 360° Luxury Studio Lighting Rig (Arctic Harbor Emblem Polish inside Midnight Fern Ambiance) ---
   const hemiLight = new THREE.HemisphereLight(
-    isLumea ? 0xd2e5ff : 0xbcdbff,
-    isLumea ? 0x0b1222 : 0x13161e,
-    isLumea ? 1.28 : 1.25
+    isMidnightFern ? 0xe8eff3 : isLumea ? 0xd2e5ff : 0xbcdbff,
+    isMidnightFern ? 0x08131f : isLumea ? 0x0b1222 : 0x13161e,
+    isMidnightFern ? 1.38 : isLumea ? 1.28 : 1.25
   );
   scene.add(hemiLight);
 
-  // Warm cathedral-shaft studio key light igniting the brushed titanium & faceted crown
-  const frontKeyLight = new THREE.DirectionalLight(isLumea ? 0xfff5e6 : 0xfff4e3, isLumea ? 3.25 : 2.95);
-  frontKeyLight.position.set(isLumea ? -2.4 : -3.2, isLumea ? 5.2 : 4.5, 5.4);
+  // Crisp glacial-daylight key light illuminating the Arctic Harbor facets & brushed platinum RHT
+  const frontKeyLight = new THREE.DirectionalLight(
+    isMidnightFern ? 0xf6fafc : isLumea ? 0xfff5e6 : 0xfff4e3,
+    isMidnightFern ? 3.35 : isLumea ? 3.25 : 2.95
+  );
+  frontKeyLight.position.set(isMidnightFern ? -2.8 : isLumea ? -2.4 : -3.2, isLumea ? 5.2 : 4.5, 5.4);
   scene.add(frontKeyLight);
 
-  // Balanced cool-sapphire rear key / rim light so 90° profile & 180° back views gleam equally
-  const rearKeyLight = new THREE.DirectionalLight(isLumea ? 0x9ecaff : 0xd2e6ff, isLumea ? 2.65 : 2.35);
+  // Balanced cool frost-blue rear rim light so 90° profile & 180° back views gleam equally
+  const rearKeyLight = new THREE.DirectionalLight(
+    isMidnightFern ? 0xa9bdc9 : isLumea ? 0x9ecaff : 0xd2e6ff,
+    isMidnightFern ? 2.75 : isLumea ? 2.65 : 2.35
+  );
   rearKeyLight.position.set(3.6, 3.4, -4.6);
   scene.add(rearKeyLight);
 
-  // Sculpted edge-catching accent lights harmonizing sapphire halos with champagne-gold hero accents
-  const warmAccentLight = new THREE.PointLight(isLumea ? 0xe6c38c : 0xff9b42, isLumea ? 1.75 : 1.55, 13);
+  // Sculpted edge-catching accent lights calibrated to Arctic Harbor (subtle dawn gold + fjord steel blue + frost)
+  const warmAccentLight = new THREE.PointLight(
+    isMidnightFern ? 0xd8bc92 : isLumea ? 0xe6c38c : 0xff9b42,
+    isMidnightFern ? 1.85 : isLumea ? 1.75 : 1.55,
+    13
+  );
   warmAccentLight.position.set(isLumea ? 1.9 : 2.7, isLumea ? 1.85 : 1.5, isLumea ? 2.1 : 2.5);
   scene.add(warmAccentLight);
 
-  const cobaltAccentLight = new THREE.PointLight(isLumea ? 0x3b86ff : 0x3a86ff, isLumea ? 2.35 : 1.7, 13);
+  const cobaltAccentLight = new THREE.PointLight(
+    isMidnightFern ? 0x5f7f98 : isLumea ? 0x3b86ff : 0x3a86ff,
+    isMidnightFern ? 2.35 : isLumea ? 2.35 : 1.7,
+    13
+  );
   cobaltAccentLight.position.set(isLumea ? -2.0 : -2.8, isLumea ? -1.75 : 2.0, isLumea ? 2.0 : 2.2);
   scene.add(cobaltAccentLight);
 
-  const tealUnderLight = new THREE.PointLight(isLumea ? 0x38c7e0 : 0x22cbd2, isLumea ? 1.15 : 1.25, 10);
+  const tealUnderLight = new THREE.PointLight(
+    isMidnightFern ? 0xa9bdc9 : isLumea ? 0x38c7e0 : 0x22cbd2,
+    isMidnightFern ? 1.35 : isLumea ? 1.15 : 1.25,
+    10
+  );
   tealUnderLight.position.set(1.65, -2.15, 2.1);
   scene.add(tealUnderLight);
 
   // Overhead studio softbox for smooth elongated highlights across brushed titanium (GPU only)
   if (!isSoftwareGl) {
     RectAreaLightUniformsLib.init();
-    const frontSoftbox = new THREE.RectAreaLight(0xfffaf2, 2.7, 5.6, 2.1);
-    frontSoftbox.position.set(-1.1, 3.8, 4.4);
-    frontSoftbox.lookAt(0.4, 0, 0);
+    const frontSoftbox = new THREE.RectAreaLight(
+      isMidnightFern ? 0xf2f7fa : 0xfffaf2,
+      isMidnightFern ? 2.85 : 2.7,
+      5.6,
+      2.1
+    );
+    frontSoftbox.position.set(-1.3, 3.9, 4.4);
+    frontSoftbox.lookAt(0.25, 0, 0);
     scene.add(frontSoftbox);
   }
 
-  // --- Ultra-Premium Calibrated PBR Materials ---
+  // --- Ultra-Premium Calibrated PBR Materials (Arctic Harbor Sculpted Jewel Shield) ---
   // 1. High-gloss automotive clearcoat jewel-faceted shield
   const facetedShieldMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
       flatShading: true,
-      metalness: 0.28,
-      roughness: 0.25,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.1,
-      envMapIntensity: 1.1,
+      metalness: isMidnightFern ? 0.34 : 0.28,
+      roughness: isMidnightFern ? 0.22 : 0.25,
+      clearcoat: isMidnightFern ? 0.94 : 0.9,
+      clearcoatRoughness: isMidnightFern ? 0.08 : 0.1,
+      envMapIntensity: isMidnightFern ? 1.24 : 1.1,
     })
   );
 
-  // 2. Razor-crisp diamond-cut facet crest highlights
+  // 2. Razor-crisp diamond-cut facet crest highlights (Arctic Ice #E8EFF3)
   const facetEdgeMat = trackMat(
     new THREE.LineBasicMaterial({
-      color: 0xe6f3ff,
+      color: isMidnightFern ? 0xe8eff3 : 0xe6f3ff,
       transparent: true,
-      opacity: 0.22,
+      opacity: isMidnightFern ? 0.28 : 0.22,
     })
   );
 
-  // 3. Slim matte anodized dark-carbon core plate (roughness 0.78 vs brushed titanium 0.18)
+  // 3. Slim matte anodized deep Arctic midnight core plate (#08131F)
   const anodizedCoreMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x0f131a,
-      metalness: 0.36,
-      roughness: 0.78,
+      color: isMidnightFern ? 0x08131f : 0x0f131a,
+      metalness: isMidnightFern ? 0.28 : 0.36,
+      roughness: isMidnightFern ? 0.84 : 0.78,
       bumpMap: anodizedCarbonTex,
       bumpScale: 0.008,
-      envMapIntensity: 0.65,
+      envMapIntensity: isMidnightFern ? 0.42 : 0.65,
     })
   );
 
-  // 4. Precision-milled satin titanium inner bezel trim framing the cavity
+  // 4. Precision-milled satin Arctic slate inner bezel trim (#5F7F98)
   const innerBezelMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x626e7e,
-      metalness: 0.94,
-      roughness: 0.26,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 1.35,
+      color: isMidnightFern ? 0x5f7f98 : 0x626e7e,
+      metalness: 0.93,
+      roughness: 0.24,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 1.4,
     })
   );
 
-  // 5. Grade-5 brushed aerospace titanium-silver face for "RHT" + inner V
+  // 5. Grade-5 brushed aerospace Arctic ice-titanium face for "RHT" + inner V
   const brushedSilverFaceMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0xf4f7fb,
-      metalness: 0.96,
-      roughness: 0.18,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.12,
-      anisotropy: 0.72,
+      color: isMidnightFern ? 0xeef4f8 : 0xf4f7fb,
+      metalness: 0.95,
+      roughness: isMidnightFern ? 0.16 : 0.18,
+      clearcoat: isMidnightFern ? 0.52 : 0.45,
+      clearcoatRoughness: 0.1,
+      anisotropy: 0.78,
       anisotropyRotation: 0,
       bumpMap: brushedMetalTex,
       bumpScale: 0.007,
       roughnessMap: brushedMetalTex,
-      envMapIntensity: 1.65,
+      envMapIntensity: isMidnightFern ? 1.72 : 1.65,
     })
   );
 
-  // 6. Sleek polished obsidian-chrome extruded side walls for sharp 3D bevel definition
+  // 6. Sleek polished harbor-navy extruded side walls (#16314A) for crisp 3D bevel definition
   const darkTitaniumSideMat = trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x333c48,
-      metalness: 0.94,
+      color: isMidnightFern ? 0x16314a : 0x333c48,
+      metalness: 0.93,
       roughness: 0.22,
-      clearcoat: 0.55,
+      clearcoat: 0.56,
       clearcoatRoughness: 0.14,
-      envMapIntensity: 1.3,
+      envMapIntensity: 1.35,
     })
   );
 
-  // 7. Double-Sided Chiseled Outer "V" Chevron — Left Brushed Titanium Wing
+  // 7. Double-Sided Chiseled Outer "V" Chevron — Left Brushed Arctic Ice Wing
   const outerVLeftMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
       flatShading: true,
       metalness: 0.92,
-      roughness: 0.2,
-      clearcoat: 0.48,
-      clearcoatRoughness: 0.14,
+      roughness: 0.18,
+      clearcoat: 0.52,
+      clearcoatRoughness: 0.12,
       bumpMap: brushedMetalTex,
       bumpScale: 0.005,
-      envMapIntensity: 1.48,
+      envMapIntensity: 1.54,
     })
   );
 
-  // 8. Double-Sided Chiseled Outer "V" Chevron — Right Metallic Cyan-Teal Wing
+  // 8. Double-Sided Chiseled Outer "V" Chevron — Right Metallic Fjord Blue-Steel Wing
   const outerVRightMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
       flatShading: true,
-      metalness: 0.46,
-      roughness: 0.26,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.12,
+      metalness: isMidnightFern ? 0.56 : 0.46,
+      roughness: isMidnightFern ? 0.22 : 0.26,
+      clearcoat: isMidnightFern ? 0.84 : 0.78,
+      clearcoatRoughness: 0.1,
       bumpMap: brushedMetalTex,
       bumpScale: 0.004,
-      envMapIntensity: 1.12,
+      envMapIntensity: isMidnightFern ? 1.24 : 1.12,
     })
   );
 
@@ -558,24 +596,32 @@ export function createRhtLogo3DStage(
   );
   partCount++;
 
-  // Part 15: Subtle orbiting luxury micro-mote field (platinum-ice & sparse champagne motes)
+  // Part 15: Subtle orbiting luxury micro-mote field
   const moteCount = isLumea ? 112 : 42;
   const motePositions = new Float32Array(moteCount * 3);
   const moteColors = new Float32Array(moteCount * 3);
-  const motePalette = isLumea
+  const motePalette = isMidnightFern
     ? [
-        new THREE.Color('#eef6ff'),
-        new THREE.Color('#8ac4ff'),
-        new THREE.Color('#e8cfa5'),
-        new THREE.Color('#4a92ff'),
-        new THREE.Color('#c8dff8'),
+        new THREE.Color('#dcebe6'),
+        new THREE.Color('#8fb8ae'),
+        new THREE.Color('#4d7b73'),
+        new THREE.Color('#eef7f4'),
+        new THREE.Color('#27524b'),
       ]
-    : [
-        new THREE.Color('#7bc9ff'),
-        new THREE.Color('#f4c78c'),
-        new THREE.Color('#4fd8de'),
-        new THREE.Color('#dbe8ff'),
-      ];
+    : isLumea
+      ? [
+          new THREE.Color('#eef6ff'),
+          new THREE.Color('#8ac4ff'),
+          new THREE.Color('#e8cfa5'),
+          new THREE.Color('#4a92ff'),
+          new THREE.Color('#c8dff8'),
+        ]
+      : [
+          new THREE.Color('#7bc9ff'),
+          new THREE.Color('#f4c78c'),
+          new THREE.Color('#4fd8de'),
+          new THREE.Color('#dbe8ff'),
+        ];
   let seed = 4242;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -802,20 +848,28 @@ export function createRhtLogo3DStage(
       return grp;
     };
 
-    // Upper sweeping sapphire-platinum orbital halo crowning diagonally above the 3D RHT emblem
+    // Upper sweeping orbital halo crowning diagonally above the 3D RHT emblem
     upperHaloGroup = buildGlowingOrbitRing(
       initialRingSpecs.upper.radius,
       initialRingSpecs.upper.coreTubeRadius,
       initialRingSpecs.upper.auraTubeRadius,
       0.55,
       1.0,
-      {
-        core: '#f5faff',
-        mid: '#84c9ff',
-        deep: '#2464dc',
-        innerAura: '#63b0ff',
-        outerAura: '#184ab4',
-      }
+      isMidnightFern
+        ? {
+            core: '#f1faf7',
+            mid: '#8fb8ae',
+            deep: '#27524b',
+            innerAura: '#8fb8ae',
+            outerAura: '#17322e',
+          }
+        : {
+            core: '#f5faff',
+            mid: '#84c9ff',
+            deep: '#2464dc',
+            innerAura: '#63b0ff',
+            outerAura: '#184ab4',
+          }
     );
     upperHaloGroup.position.set(0.0, initialRingSpecs.upper.baseY, initialRingSpecs.upper.baseZ);
     upperHaloGroup.rotation.set(
@@ -826,20 +880,28 @@ export function createRhtLogo3DStage(
     anchorGroup.add(upperHaloGroup);
     partCount++;
 
-    // Lower counter-tilted sapphire-champagne orbital halo cradling gracefully below the bottom apex
+    // Lower counter-tilted orbital halo cradling gracefully below the bottom apex
     lowerHaloGroup = buildGlowingOrbitRing(
       initialRingSpecs.lower.radius,
       initialRingSpecs.lower.coreTubeRadius,
       initialRingSpecs.lower.auraTubeRadius,
       2.4,
       -1.0,
-      {
-        core: '#fff5e4',
-        mid: '#8bc3ff',
-        deep: '#2259c8',
-        innerAura: '#7db4f5',
-        outerAura: '#1c479e',
-      }
+      isMidnightFern
+        ? {
+            core: '#dcebe6',
+            mid: '#8fb8ae',
+            deep: '#1f443e',
+            innerAura: '#4d7b73',
+            outerAura: '#122925',
+          }
+        : {
+            core: '#fff5e4',
+            mid: '#8bc3ff',
+            deep: '#2259c8',
+            innerAura: '#7db4f5',
+            outerAura: '#1c479e',
+          }
     );
     lowerHaloGroup.position.set(0.0, initialRingSpecs.lower.baseY, initialRingSpecs.lower.baseZ);
     lowerHaloGroup.rotation.set(
