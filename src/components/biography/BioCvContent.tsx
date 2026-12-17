@@ -1,11 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Download } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Download,
+  Layers,
+  MessageSquareText,
+  TrendingUp,
+  Workflow,
+} from 'lucide-react';
 import type { BrandEntity } from '../../types/cms';
 import { Eyebrow } from './Eyebrow';
 import { RevealText } from './RevealText';
 import { useInView } from './useInView';
-import { LiquidImage } from './LiquidImage';
+import { ExecutiveSummarySection } from './ExecutiveSummarySection';
 import {
   CV_CAMPAIGNS,
   CV_CERTIFICATIONS,
@@ -20,7 +28,8 @@ import {
   CV_PROVEN_STRENGTHS,
   CV_REFERENCES,
   CV_SIGNATURE_PROOF,
-  filterPublishedVentures,
+  CV_TEAM_VALUE_PILLARS,
+  CV_VALUE_HIGHLIGHTS,
   resolveCvDownloadUrl,
 } from './cvPortfolioData';
 
@@ -52,24 +61,22 @@ interface BioCvContentProps {
   corporateName?: string;
 }
 
+const PILLAR_ICONS: Record<string, React.FC<{ className?: string; strokeWidth?: number }>> = {
+  'commercial-discipline': TrendingUp,
+  'team-agility': Layers,
+  'operational-rigor': Workflow,
+  'executive-clarity': MessageSquareText,
+};
+
 export const BioCvContent: React.FC<BioCvContentProps> = ({
-  brands = [],
   cvUrl,
   cvFilename,
-  corporateName = 'RHT Ventures Ltd.',
 }) => {
-  const [activeStrengthId, setActiveStrengthId] = useState<string>(
-    CV_PROVEN_STRENGTHS[0].id
-  );
   const [activeRoleId, setActiveRoleId] = useState<string>(CV_EXPERIENCE[0].id);
   const [showAllRoles, setShowAllRoles] = useState(false);
 
   const { ref: projectsRef, inView: projectsInView } = useInView<HTMLDivElement>();
 
-  const publishedVentures = useMemo(() => filterPublishedVentures(brands), [brands]);
-  const activeStrength =
-    CV_PROVEN_STRENGTHS.find((item) => item.id === activeStrengthId) ||
-    CV_PROVEN_STRENGTHS[0];
   const activeRole =
     CV_EXPERIENCE.find((role) => role.id === activeRoleId) || CV_EXPERIENCE[0];
 
@@ -79,120 +86,9 @@ export const BioCvContent: React.FC<BioCvContentProps> = ({
   return (
     <>
       {/* ===================================================================
-          01 / PROFILE — Minimal Scannable Overview & Verified Strengths
+          01 / EXECUTIVE SUMMARY — Visual Capability Architecture & Core Skills
          =================================================================== */}
-      <section
-        id="story"
-        className="bio-section bio-corp-section bio-profile-section"
-        data-testid="bio-section-profile"
-      >
-        <div className="bio-container bio-profile-container">
-          <Eyebrow
-            index="01"
-            label="Profile"
-            rightLabel="Overview & Core Strengths"
-          />
-
-          <div className="bio-profile-canvas">
-            {/* Top Band: Concise Executive Positioning + 4 Unique Key Facts */}
-            <div className="bio-profile-top">
-              <div className="bio-profile-intro">
-                <p className="bio-profile-kicker">{CV_PROFILE.headline}</p>
-
-                <RevealText
-                  text="FINANCIAL RIGOR. MEASURABLE GROWTH."
-                  mode="words"
-                  as="h2"
-                  stagger={24}
-                  className="bio-display bio-profile-title"
-                />
-
-                <p className="bio-profile-statement">{CV_PROFILE.positioning}</p>
-              </div>
-
-              <dl className="bio-profile-metrics" aria-label="Verified career highlights">
-                {CV_KEY_METRICS.map((item) => (
-                  <div key={item.label} className="bio-profile-metric-cell">
-                    <dd className="bio-display bio-profile-metric-val">{item.value}</dd>
-                    <dt className="bio-profile-metric-label">{item.label}</dt>
-                    <span className="bio-profile-metric-sub">{item.context}</span>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            {/* Minimal 4-Pillar Focus Switcher */}
-            <div
-              className="bio-profile-tabs"
-              role="tablist"
-              aria-label="Proven strength pillars"
-            >
-              {CV_PROVEN_STRENGTHS.map((pillar) => {
-                const isSelected = pillar.id === activeStrength.id;
-                return (
-                  <button
-                    key={pillar.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setActiveStrengthId(pillar.id)}
-                    className={`bio-profile-tab${isSelected ? ' is-active' : ''}`}
-                  >
-                    <span className="bio-profile-tab-top">
-                      <span className="bio-profile-tab-idx">{pillar.index}</span>
-                      <span className="bio-profile-tab-metric">{pillar.metric}</span>
-                    </span>
-                    <span className="bio-profile-tab-label">{pillar.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Clean Scannable Detail Band */}
-            <div
-              className="bio-profile-detail"
-              role="tabpanel"
-              aria-label={activeStrength.title}
-            >
-              <div className="bio-profile-detail-main">
-                <div className="bio-profile-detail-head">
-                  <h3 className="bio-display bio-profile-detail-title">
-                    {activeStrength.title}
-                  </h3>
-                  <p className="bio-profile-detail-tagline">{activeStrength.tagline}</p>
-                </div>
-
-                <ul className="bio-profile-points">
-                  {activeStrength.proofPoints.map((point) => (
-                    <li key={point.label} className="bio-profile-point">
-                      <span className="bio-profile-point-title">{point.label}</span>
-                      <span className="bio-profile-point-desc">{point.detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bio-profile-detail-side">
-                <span className="bio-profile-side-label">Key Capabilities</span>
-                <ul className="bio-profile-caps">
-                  {activeStrength.capabilities.map((cap) => (
-                    <li key={cap} className="bio-profile-cap">
-                      <span className="bio-profile-cap-dot" aria-hidden="true" />
-                      <span>{cap}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="bio-profile-verified">
-                  <span className="bio-profile-verified-label">Verified Across</span>
-                  <span className="bio-profile-verified-orgs">
-                    {activeStrength.organizations.join(' · ')}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ExecutiveSummarySection />
 
       {/* ===================================================================
           02 / EXPERIENCE — Interactive Executive Career Ledger
@@ -245,8 +141,9 @@ export const BioCvContent: React.FC<BioCvContentProps> = ({
                 role="tablist"
                 aria-label="Career roles"
               >
-                {CV_EXPERIENCE.map((item) => {
+                {CV_EXPERIENCE.map((item, idx) => {
                   const isSelected = item.id === activeRole.id;
+                  const recordNumber = String(idx + 1).padStart(2, '0');
                   return (
                     <button
                       key={item.id}
@@ -256,12 +153,22 @@ export const BioCvContent: React.FC<BioCvContentProps> = ({
                       onClick={() => setActiveRoleId(item.id)}
                       className={`bio-corp-exp-tab${isSelected ? ' is-active' : ''}`}
                     >
-                      <span className="bio-corp-exp-tab-period">{item.period}</span>
-                      <span className="bio-corp-exp-tab-role">{item.role}</span>
-                      <span className="bio-corp-exp-tab-org">
-                        {item.company}
-                        {item.division ? ` · ${item.division}` : ''}
-                      </span>
+                      <div className="bio-corp-exp-tab-body">
+                        <div className="bio-corp-exp-tab-meta">
+                          <span className="bio-corp-exp-tab-index">{recordNumber}</span>
+                          <span className="bio-corp-exp-tab-rule" aria-hidden="true" />
+                          <span className="bio-corp-exp-tab-period">{item.period}</span>
+                        </div>
+                        <span className="bio-corp-exp-tab-role">{item.role}</span>
+                        <span className="bio-corp-exp-tab-org">
+                          {item.company}
+                          {item.division ? ` · ${item.division}` : ''}
+                        </span>
+                      </div>
+                      <ArrowRight
+                        className="bio-corp-exp-tab-arrow"
+                        aria-hidden="true"
+                      />
                     </button>
                   );
                 })}
@@ -330,7 +237,7 @@ export const BioCvContent: React.FC<BioCvContentProps> = ({
       </section>
 
       {/* ===================================================================
-          03 / VENTURES — RHT Ventures Ltd. Operating Brands
+          03 / VALUE & IMPACT — Employer-Focused Contribution & Track Record
          =================================================================== */}
       <section
         id="ventures"
@@ -340,87 +247,69 @@ export const BioCvContent: React.FC<BioCvContentProps> = ({
         <div className="bio-container">
           <Eyebrow
             index="03"
-            label="Ventures"
-            rightLabel={corporateName}
+            label="Value & Impact"
+            rightLabel="Built for High-Impact Teams"
           />
 
           <div className="bio-corp-section-header">
             <RevealText
-              text="OPERATING PORTFOLIO."
+              text="PROVEN IMPACT."
               mode="words"
               as="h2"
               stagger={28}
+              active
               className="bio-display bio-corp-heading"
             />
-            <Link to="/brands" className="bio-corp-inline-link">
-              <span>All Operating Brands</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                const contactEl = document.getElementById('contact');
+                if (contactEl) {
+                  contactEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+              className="bio-corp-inline-link bio-corp-impact-cta"
+            >
+              <span>Discuss a Role</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
           </div>
 
-          {publishedVentures.length > 0 ? (
-            <div
-              className={`bio-corp-ventures-grid${
-                publishedVentures.length === 2 || publishedVentures.length === 4
-                  ? ' is-two-col'
-                  : ''
-              }`}
-            >
-              {publishedVentures.map((brand, idx) => (
-                <Link
-                  key={brand.id}
-                  to={`/ventures/brands/${brand.slug}`}
-                  className="bio-corp-venture-card bio-glass-tile"
-                >
-                  <div className="bio-corp-venture-media">
-                    <LiquidImage
-                      src={brand.coverImageUrl}
-                      alt={`${brand.name} operating venture`}
-                      aspectRatio="3 / 2"
-                    />
+          {/* Verified Track Record Ribbon */}
+          <div className="bio-corp-impact-strip" aria-label="Verified career impact highlights">
+            {CV_VALUE_HIGHLIGHTS.map((item) => (
+              <div key={item.label} className="bio-corp-impact-stat">
+                <span className="bio-corp-impact-metric">{item.metric}</span>
+                <span className="bio-corp-impact-label">{item.label}</span>
+                <span className="bio-corp-impact-ctx">{item.context}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* 4 Hirer-Confidence Team Contribution Pillars */}
+          <div className="bio-corp-impact-grid">
+            {CV_TEAM_VALUE_PILLARS.map((pillar) => {
+              const Icon = PILLAR_ICONS[pillar.id] || TrendingUp;
+              return (
+                <article key={pillar.id} className="bio-corp-impact-card">
+                  <div className="bio-corp-impact-card-top">
+                    <span className="bio-corp-impact-category">{pillar.category}</span>
+                    <span className="bio-corp-impact-icon" aria-hidden="true">
+                      <Icon className="w-4 h-4" strokeWidth={1.5} />
+                    </span>
                   </div>
 
-                  <div className="bio-corp-venture-body">
-                    <div className="bio-corp-venture-meta">
-                      <span className="bio-corp-accent-text">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{brand.category || 'Operating Brand'}</span>
-                    </div>
+                  <h3 className="bio-corp-impact-title">{pillar.title}</h3>
+                  <p className="bio-corp-impact-summary">{pillar.summary}</p>
 
-                    <div className="bio-corp-venture-title-row">
-                      <h3 className="bio-display bio-corp-venture-name">
-                        {brand.name}
-                      </h3>
-                      <ArrowUpRight
-                        className="bio-corp-venture-arrow w-4 h-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    {(brand.tagline || brand.description) && (
-                      <p className="bio-corp-venture-tagline">
-                        {brand.tagline || brand.description}
-                      </p>
-                    )}
+                  <div className="bio-corp-impact-proof">
+                    <span className="bio-corp-impact-tick" aria-hidden="true" />
+                    <span>{pillar.proof}</span>
                   </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="bio-corp-venture-empty bio-glass-tile">
-              <span className="bio-corp-panel-meta">{corporateName}</span>
-              <p className="bio-corp-statement">
-                Parent holding stewardship across consumer commerce, digital intelligence, and
-                brand operations.
-              </p>
-              <Link to="/brands" className="bio-corp-inline-link">
-                <span>Explore Brand Directory</span>
-                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-          )}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 

@@ -44,15 +44,94 @@
   -webkit-backdrop-filter: none !important;
 }
 
-.mf-layout-scope > footer {
-  position: relative;
-  z-index: 10;
+/* Minimal Architectural Header Brand Lockup (Jost + Hexagonal RHT Crest) */
+.mf-brand-lockup {
+  padding: 4px 2px;
+  text-decoration: none;
+  font-family: 'Jost', 'Outfit', system-ui, -apple-system, sans-serif;
+  transition: opacity 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-brand-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-brand-lockup:hover .mf-brand-crest {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 10px rgba(143, 184, 174, 0.42));
+}
+
+.mf-brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  line-height: 1;
+}
+
+.mf-brand-monogram {
+  font-family: 'Jost', 'Outfit', system-ui, -apple-system, sans-serif;
+  font-size: 16.5px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  color: var(--rht-text, #dcebe6);
+  transition: color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-brand-sep {
+  width: 1px;
+  height: 15px;
   background: linear-gradient(
     180deg,
-    rgba(10, 20, 18, 0.94) 0%,
-    rgba(16, 36, 32, 0.96) 100%
+    rgba(143, 184, 174, 0.14) 0%,
+    rgba(143, 184, 174, 0.68) 50%,
+    rgba(143, 184, 174, 0.14) 100%
+  );
+  transition: opacity 260ms ease, background 260ms ease;
+}
+
+.mf-brand-descriptor {
+  font-family: 'Jost', 'Outfit', system-ui, -apple-system, sans-serif;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--rht-text, #dcebe6) 42%, var(--rht-text-muted, #8fb8ae) 58%);
+  transition: color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mf-brand-lockup:hover .mf-brand-monogram {
+  color: #ffffff;
+}
+
+.mf-brand-lockup:hover .mf-brand-sep {
+  background: linear-gradient(
+    180deg,
+    rgba(220, 235, 230, 0.2) 0%,
+    rgba(220, 235, 230, 0.85) 50%,
+    rgba(220, 235, 230, 0.2) 100%
+  );
+}
+
+.mf-brand-lockup:hover .mf-brand-descriptor {
+  color: var(--rht-text, #dcebe6);
+}
+
+.mf-layout-scope > footer,
+.mf-layout-scope .mf-public-footer {
+  position: relative;
+  z-index: 20;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 20, 18, 0.96) 0%,
+    rgba(16, 36, 32, 0.98) 100%
   ) !important;
-  border-top: 1px solid rgba(220, 235, 230, 0.14) !important;
+  border-top: 1px solid rgba(143, 184, 174, 0.22) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
@@ -211,7 +290,7 @@
   box-shadow: inset 0 1px 4px rgba(4, 10, 9, 0.45);
 }
 
-/* Primary Luminous Dew CTA (high contrast: #0A1412 on #DCEBE6 = >14:1) */
+/* Primary Midnight Fern Dark Green CTA (high contrast: #DCEBE6 on #234B44 = >6.8:1) */
 .mf-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -220,8 +299,9 @@
   min-height: 48px;
   padding: 13px 26px;
   border-radius: 14px;
-  background-color: #dcebe6;
-  color: #0a1412;
+  background: linear-gradient(135deg, #1f443e 0%, #27524b 54%, #32645b 100%);
+  border: 1px solid rgba(143, 184, 174, 0.56);
+  color: #dcebe6;
   font-family: var(--mf-font-body);
   font-size: 14px;
   font-weight: 600;
@@ -231,26 +311,31 @@
   white-space: nowrap;
   flex-shrink: 0;
   box-shadow:
-    0 10px 28px -10px rgba(4, 10, 9, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    0 12px 30px -10px rgba(4, 10, 9, 0.75),
+    inset 0 1px 0 rgba(220, 235, 230, 0.32);
   transition:
-    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .mf-btn-primary:hover {
-  background-color: #8fb8ae;
-  color: #0a1412;
+  background: linear-gradient(135deg, #27524b 0%, #32645b 56%, #3f786d 100%);
+  border-color: rgba(220, 235, 230, 0.7);
+  color: #ffffff;
   transform: translateY(-1px);
+  box-shadow:
+    0 16px 36px -10px rgba(77, 123, 115, 0.42),
+    inset 0 1px 0 rgba(220, 235, 230, 0.42);
 }
 
 .mf-btn-primary:focus-visible {
-  outline: 2px solid #dcebe6;
+  outline: 2px solid #8fb8ae;
   outline-offset: 3px;
 }
 
-/* Secondary Frosted Glass Button */
+/* Secondary Frosted Dark Green Glass Button */
 .mf-btn-glass {
   display: inline-flex;
   align-items: center;
@@ -259,8 +344,8 @@
   min-height: 48px;
   padding: 12px 22px;
   border-radius: 14px;
-  background: rgba(39, 82, 75, 0.44);
-  border: 1px solid rgba(220, 235, 230, 0.24);
+  background: rgba(23, 50, 46, 0.62);
+  border: 1px solid rgba(143, 184, 174, 0.3);
   color: #dcebe6;
   font-family: var(--mf-font-body);
   font-size: 14px;
@@ -271,12 +356,13 @@
   flex-shrink: 0;
   transition:
     background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .mf-btn-glass:hover {
-  background: rgba(77, 123, 115, 0.52);
-  border-color: rgba(220, 235, 230, 0.44);
+  background: rgba(39, 82, 75, 0.72);
+  border-color: rgba(143, 184, 174, 0.58);
   color: #ffffff;
 }
 

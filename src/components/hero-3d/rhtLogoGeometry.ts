@@ -73,6 +73,14 @@ export interface LogoRigInput {
   orbit: OrbitDragState;
   /** Seconds elapsed since the user last moved, dragged, or scrolled (0 when active) */
   idleSec?: number;
+  /** Optional synchronized Piven-Ilya-style spring hover offsets shared with the depth-mapped portrait */
+  hoverSync?: {
+    logoYawOffset: number;
+    logoPitchOffset: number;
+    logoRollOffset: number;
+    logoShiftX: number;
+    logoShiftY: number;
+  };
 }
 
 export interface LogoRigPose {
@@ -82,6 +90,9 @@ export interface LogoRigPose {
   floatY: number;
   anchorX: number;
   anchorY: number;
+  /** Magnetic cursor-synced foreground drift layered atop anchorX/anchorY */
+  hoverShiftX: number;
+  hoverShiftY: number;
   scale: number;
   nextOrbit: OrbitDragState;
 }
@@ -99,6 +110,59 @@ export function createInitialOrbitDragState(): OrbitDragState {
 }
 
 /**
+ * Seamlessly begins a 3D drag by absorbing the emblem's exact current visual
+ * yaw and pitch into the drag accumulator so grabbing anywhere produces ZERO jump.
+ */
+export function beginOrbitDrag(
+  orbit: OrbitDragState,
+  currentYaw: number,
+  currentPitch: number
+): OrbitDragState {
+  const clampedPitch = clamp(currentPitch, -1.18, 1.18);
+  return {
+    ...orbit,
+    isDragging: true,
+    targetSpinYaw: currentYaw,
+    targetSpinPitch: clampedPitch,
+    spinYaw: currentYaw,
+    spinPitch: clampedPitch,
+    velYaw: 0,
+    velPitch: 0,
+  };
+}
+
+/**
+ * Seamlessly ends a 3D drag with zero single-frame jump and immediately unwinds
+ * the spin offset to the nearest 360° front-facing turn so the emblem looks
+ * directly at the cursor right after grabbing and swiping.
+ */
+export function endOrbitDrag(
+  orbit: OrbitDragState,
+  currentLookYaw: number,
+  currentLookPitch: number
+): OrbitDragState {
+  const twoPi = Math.PI * 2;
+  const releaseSpinYaw = orbit.spinYaw - currentLookYaw;
+  const releaseSpinPitch = clamp(orbit.spinPitch - currentLookPitch, -1.6, 1.6);
+
+  // Honor a brisk swipe thrown past halfway so a strong flick completes a smooth 360°
+  // revolution directly into cursor gaze rather than reversing abruptly mid-spin.
+  const projectedSpinYaw = releaseSpinYaw + clamp(orbit.velYaw * 0.12, -1.1, 1.1);
+  const nearestFullTurn = Math.round(projectedSpinYaw / twoPi) * twoPi;
+
+  return {
+    ...orbit,
+    isDragging: false,
+    targetSpinYaw: nearestFullTurn,
+    targetSpinPitch: 0,
+    spinYaw: releaseSpinYaw,
+    spinPitch: releaseSpinPitch,
+    velYaw: 0,
+    velPitch: 0,
+  };
+}
+
+/**
  * Pure pointer-drag delta integrator for buttery 360° cursor-hold rotation.
  * Horizontal drag spins yaw freely across unlimited 360° turns; vertical drag
  * tilts pitch smoothly within [-1.18, +1.18] rad (~±68°).
@@ -109,22 +173,24 @@ export function applyOrbitDragDelta(
   deltaPxY: number,
   dtSec: number
 ): OrbitDragState {
-  const yawSensitivity = 0.0108;
-  const pitchSensitivity = 0.0086;
-  const dYaw = deltaPxX * yawSensitivity;
-  const dPitch = deltaPxY * pitchSensitivity;
+  const yawSensitivity = 0.0102;
+  const pitchSensitivity = 0.0082;
+  const safeDx = clamp(deltaPxX, -140, 140);
+  const safeDy = clamp(deltaPxY, -140, 140);
+  const dYaw = safeDx * yawSensitivity;
+  const dPitch = safeDy * pitchSensitivity;
   const safeDt = Math.max(0.008, Math.min(0.05, dtSec));
 
-  const instVelYaw = clamp(dYaw / safeDt, -11, 11);
-  const instVelPitch = clamp(dPitch / safeDt, -7, 7);
+  const instVelYaw = clamp(dYaw / safeDt, -10.5, 10.5);
+  const instVelPitch = clamp(dPitch / safeDt, -6.5, 6.5);
 
   return {
     ...orbit,
     isDragging: true,
     targetSpinYaw: orbit.targetSpinYaw + dYaw,
     targetSpinPitch: clamp(orbit.targetSpinPitch + dPitch, -1.18, 1.18),
-    velYaw: orbit.velYaw * 0.45 + instVelYaw * 0.55,
-    velPitch: orbit.velPitch * 0.45 + instVelPitch * 0.55,
+    velYaw: orbit.velYaw * 0.52 + instVelYaw * 0.48,
+    velPitch: orbit.velPitch * 0.52 + instVelPitch * 0.48,
   };
 }
 
@@ -788,8 +854,9 @@ export function computeRhtLogoPose(input: LogoRigInput): LogoRigPose {
   const idleSec = Math.max(0, input.idleSec ?? 0);
   const isFrontRest = !input.orbit.isDragging && idleSec >= ORBIT_IDLE_RESET_SEC;
 
-  const baseYaw = isFrontRest || isCompact ? 0.0 : isCenteredStage ? -0.14 : -0.18;
-  const basePitch = isFrontRest ? 0.0 : 0.05;
+  // Neutral straight-ahead base pose so the emblem looks purely and directly at the cursor
+  const baseYaw = 0.0;
+  const basePitch = 0.0;
 
   // Integrate user-controlled 360° drag & smooth bearing inertia
   let targetSpinYaw = input.orbit.targetSpinYaw;
@@ -803,10 +870,15 @@ export function computeRhtLogoPose(input: LogoRigInput): LogoRigPose {
     targetSpinPitch = 0;
     velYaw = 0;
     velPitch = 0;
-  } else if (!input.orbit.isDragging) {
+  } else if (input.orbit.isDragging) {
+    // Gently decay stale drag momentum when holding pointer still before release
+    const holdDecay = Math.exp(-7.5 * dt);
+    velYaw *= holdDecay;
+    velPitch *= holdDecay;
+  } else {
     // Silk-smooth ceramic-bearing momentum coast after pointer release
     targetSpinYaw += velYaw * dt;
-    targetSpinPitch = clamp(targetSpinPitch + velPitch * dt, -1.18, 1.18);
+    targetSpinPitch = clamp(targetSpinPitch + velPitch * dt, -1.55, 1.55);
     const coastDecay = Math.exp(-3.1 * dt);
     velYaw *= coastDecay;
     velPitch *= coastDecay;
@@ -814,7 +886,7 @@ export function computeRhtLogoPose(input: LogoRigInput): LogoRigPose {
     if (Math.abs(velPitch) < 0.002) velPitch = 0;
   }
 
-  const orbitLambda = input.orbit.isDragging ? 18.0 : isFrontRest ? 6.5 : 8.5;
+  const orbitLambda = input.orbit.isDragging ? 22.0 : isFrontRest ? 6.5 : 11.8;
   const spinYaw = dampValue(input.orbit.spinYaw, targetSpinYaw, orbitLambda, dt);
   const spinPitch = dampValue(input.orbit.spinPitch, targetSpinPitch, orbitLambda, dt);
 
@@ -836,36 +908,55 @@ export function computeRhtLogoPose(input: LogoRigInput): LogoRigPose {
       floatY: 0,
       anchorX,
       anchorY,
+      hoverShiftX: 0,
+      hoverShiftY: 0,
       scale,
       nextOrbit,
     };
   }
 
   const t = input.elapsedSec;
-  const swayWeight = isFrontRest ? 0.0 : input.orbit.isDragging ? 0.15 : 1.0;
-  const idleYaw = (Math.sin(t * 0.44) * 0.105 + Math.sin(t * 0.19 + 0.9) * 0.04) * swayWeight;
-  const idlePitch = Math.cos(t * 0.36 + 0.4) * 0.048 * swayWeight;
-  const idleRoll = Math.sin(t * 0.28 + 1.2) * 0.02 * swayWeight;
-  const targetFloatY = isFrontRest ? 0.0 : Math.sin(t * 0.78) * 0.058;
+  const targetFloatY = isFrontRest ? 0.0 : Math.sin(t * 0.78) * 0.048;
 
-  const hoverYaw = input.orbit.isDragging || isFrontRest ? 0 : px * 0.24;
-  const hoverPitch = input.orbit.isDragging || isFrontRest ? 0 : -py * 0.17;
+  // When not grabbed, the 3D emblem looks directly toward the cursor without competing yaw sway
+  const hoverYaw =
+    input.orbit.isDragging || isFrontRest
+      ? 0
+      : input.hoverSync
+        ? input.hoverSync.logoYawOffset
+        : px * 0.45;
+  const hoverPitch =
+    input.orbit.isDragging || isFrontRest
+      ? 0
+      : input.hoverSync
+        ? input.hoverSync.logoPitchOffset
+        : -py * 0.34;
+  const hoverRoll =
+    input.orbit.isDragging || isFrontRest
+      ? 0
+      : input.hoverSync
+        ? input.hoverSync.logoRollOffset
+        : -px * 0.048;
+  const hoverShiftX =
+    isFrontRest || !input.hoverSync ? 0 : input.hoverSync.logoShiftX * (isCompact ? 0.45 : 1.0);
+  const hoverShiftY =
+    isFrontRest || !input.hoverSync ? 0 : input.hoverSync.logoShiftY * (isCompact ? 0.45 : 1.0);
 
-  const targetYaw = baseYaw + spinYaw + idleYaw + hoverYaw;
-  const targetPitch = clamp(basePitch + spinPitch + idlePitch + hoverPitch, -1.25, 1.25);
-  const targetRoll = isFrontRest
-    ? 0
-    : clamp(idleRoll - (input.orbit.isDragging ? 0 : px * 0.036), -0.1, 0.1);
+  const targetYaw = baseYaw + spinYaw + hoverYaw;
+  const targetPitch = clamp(basePitch + spinPitch + hoverPitch, -1.25, 1.25);
+  const targetRoll = isFrontRest ? 0 : clamp(hoverRoll, -0.14, 0.14);
 
-  const followLambda = input.orbit.isDragging ? 20.0 : isFrontRest ? 5.6 : 6.2;
+  const followLambda = input.orbit.isDragging ? 26.0 : isFrontRest ? 5.6 : 12.5;
 
   return {
     yaw: dampValue(input.currentYaw, targetYaw, followLambda, dt),
     pitch: dampValue(input.currentPitch, targetPitch, followLambda, dt),
-    roll: dampValue(input.currentRoll, targetRoll, isFrontRest ? 5.6 : 5.0, dt),
+    roll: dampValue(input.currentRoll, targetRoll, isFrontRest ? 5.6 : 8.0, dt),
     floatY: dampValue(input.currentFloatY, targetFloatY, isFrontRest ? 4.8 : 4.0, dt),
     anchorX,
     anchorY,
+    hoverShiftX,
+    hoverShiftY,
     scale,
     nextOrbit,
   };

@@ -14,6 +14,8 @@ import {
   CV_PROVEN_STRENGTHS,
   CV_REFERENCES,
   CV_SIGNATURE_PROOF,
+  CV_TEAM_VALUE_PILLARS,
+  CV_VALUE_HIGHLIGHTS,
   filterPublishedVentures,
   resolveCvDownloadUrl,
 } from './cvPortfolioData';
@@ -23,7 +25,7 @@ describe('cvPortfolioData', () => {
   it('follows the exact top navigation bar section serial', () => {
     assert.deepEqual(
       BIO_NAV_SECTION_SERIAL.map((s) => s.navLabel),
-      ['Profile', 'Experience', 'Ventures', 'Projects', 'Resume', 'Contact']
+      ['Executive Summary', 'Experience', 'Ventures', 'Projects', 'Resume', 'Contact']
     );
     assert.deepEqual(
       BIO_NAV_SECTION_SERIAL.map((s) => s.id),
@@ -89,5 +91,14 @@ describe('cvPortfolioData', () => {
       result.map((b) => b.name),
       ['First', 'Second']
     );
+  });
+
+  it('provides concise, hirer-focused value highlights and team pillars without competing venture ownership claims', () => {
+    assert.equal(CV_VALUE_HIGHLIGHTS.length, 4);
+    assert.equal(CV_TEAM_VALUE_PILLARS.length, 4);
+    for (const pillar of CV_TEAM_VALUE_PILLARS) {
+      assert.ok(pillar.summary.length <= 160, `Pillar summary too long: ${pillar.summary}`);
+      assert.ok(!/venture|owned brand|parent holding/i.test(pillar.summary));
+    }
   });
 });

@@ -859,11 +859,13 @@ export const STARTER_NAVIGATION: NavigationItem[] = [
   { id: 'nav-about', location: 'header', label: 'About', href: '/home', isExternal: false, isVisible: true, sortOrder: 1 },
   { id: 'nav-brands', location: 'header', label: 'Brands', href: '/brands', isExternal: false, isVisible: true, sortOrder: 2 },
   { id: 'nav-projects', location: 'header', label: 'Projects', href: '/projects', isExternal: false, isVisible: true, sortOrder: 3 },
+  { id: 'nav-network', location: 'header', label: 'Network', href: '/network', isExternal: false, isVisible: true, sortOrder: 4 },
   { id: 'foot-about', location: 'footer', label: 'About & RHT Ventures', href: '/home', isExternal: false, isVisible: true, sortOrder: 1 },
   { id: 'foot-founder', location: 'footer', label: 'Founder Profile', href: '/Md.Rahat.Iqbal', isExternal: false, isVisible: true, sortOrder: 2 },
   { id: 'foot-brands', location: 'footer', label: 'Operating Brands', href: '/brands', isExternal: false, isVisible: true, sortOrder: 3 },
   { id: 'foot-projects', location: 'footer', label: 'Selected Projects', href: '/projects', isExternal: false, isVisible: true, sortOrder: 4 },
-  { id: 'foot-contact', location: 'footer', label: 'Contact', href: '/contact', isExternal: false, isVisible: true, sortOrder: 5 },
+  { id: 'foot-network', location: 'footer', label: 'Network', href: '/network', isExternal: false, isVisible: true, sortOrder: 5 },
+  { id: 'foot-contact', location: 'footer', label: 'Contact', href: '/contact', isExternal: false, isVisible: true, sortOrder: 6 },
 ];
 
 export const STARTER_MEDIA_ASSETS: MediaAsset[] = [

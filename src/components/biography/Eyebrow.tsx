@@ -1,4 +1,5 @@
 import React from 'react';
+import { useInView } from './useInView';
 
 interface EyebrowProps {
   index: string;
@@ -7,56 +8,42 @@ interface EyebrowProps {
 }
 
 export const Eyebrow: React.FC<EyebrowProps> = ({ index, label, rightLabel }) => {
+  const { ref, inView } = useInView<HTMLDivElement>('0px 0px -4% 0px');
+
   return (
     <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 'calc(1 * var(--u))',
-        paddingBottom: 'calc(1.1 * var(--u))',
-        marginBottom: 'calc(2.5 * var(--u))',
-        borderBottom: '1px solid var(--border)',
-      }}
+      ref={ref}
+      className={`bio-eyebrow${inView ? ' is-visible' : ''}`}
+      data-testid={`bio-eyebrow-${index}`}
     >
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 'calc(0.65 * var(--u))',
-          fontSize: 'var(--t-xs)',
-          fontWeight: 500,
-          letterSpacing: '0.18em',
-          textTransform: 'uppercase',
-          color: 'var(--foreground)',
-        }}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            width: 'calc(0.42 * var(--u))',
-            height: 'calc(0.42 * var(--u))',
-            backgroundColor: 'var(--accent)',
-            display: 'inline-block',
-            flexShrink: 0,
-          }}
-        />
-        <span style={{ color: 'var(--accent)' }}>{index}</span>
-        <span style={{ color: 'var(--muted)' }}>/</span>
-        <span>{label}</span>
+      <div className="bio-eyebrow-row">
+        <div className="bio-eyebrow-lead">
+          <span className="bio-eyebrow-index">{index}</span>
+          <span className="bio-eyebrow-dash" aria-hidden="true" />
+          <span className="bio-eyebrow-label">{label}</span>
+        </div>
+
+        {rightLabel && (
+          <div className="bio-eyebrow-meta">
+            <span className="bio-eyebrow-right">{rightLabel}</span>
+            <svg
+              viewBox="0 0 12 12"
+              className="bio-eyebrow-glint"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 0.75 L7.05 4.95 L11.25 6 L7.05 7.05 L6 11.25 L4.95 7.05 L0.75 6 L4.95 4.95 Z"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+        )}
       </div>
-      {rightLabel && (
-        <span
-          style={{
-            fontSize: 'var(--t-xs)',
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-            color: 'var(--muted)',
-          }}
-        >
-          {rightLabel}
-        </span>
-      )}
+
+      <div className="bio-eyebrow-rule" aria-hidden="true">
+        <span className="bio-eyebrow-rule-lead" />
+      </div>
     </div>
   );
 };
+

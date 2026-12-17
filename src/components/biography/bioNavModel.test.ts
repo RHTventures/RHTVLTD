@@ -8,6 +8,7 @@ import {
   computeNotchVanishProgress,
   formatFounderDisplayName,
   formatFounderLocationBadge,
+  getBioModalMeta,
   getFounderMonogram,
   resolveFounderSocialUrl,
 } from './bioNavModel';
@@ -64,22 +65,70 @@ test('buildBioSocialLinks returns ordered LinkedIn, X, Facebook, Instagram, and 
   assert.equal(socials[4].url, 'https://www.youtube.com/@rahatiqbal');
 });
 
-test('buildBioNavGroups omits Resume and includes only published brands ordered by sortOrder in Ventures dropdown', () => {
+test('buildBioNavGroups returns the exact 5 menus and sub-menu endpoints with scroll and modal routing', () => {
   const mockBrands = [
-    { id: 'b2', slug: 'gift-pacific', name: 'Gift Pacific', category: 'Gifting', status: 'published', sortOrder: 2 },
     { id: 'b1', slug: 'cartstacks', name: 'CartStacks', category: 'SaaS', status: 'published', sortOrder: 1 },
-    { id: 'b3', slug: 'draft-co', name: 'Draft Co', category: 'Hidden', status: 'draft', sortOrder: 0 },
   ] as unknown as BrandEntity[];
 
   const groups = buildBioNavGroups(mockBrands);
   assert.deepEqual(
     groups.map((g) => g.label),
-    ['Profile', 'Experience', 'Ventures', 'Projects']
+    ['About Me', 'Career', 'Foundation', 'Partners', 'Showcase']
   );
-  const ventures = groups.find((g) => g.id === 'ventures');
-  assert.ok(ventures);
-  const labels = ventures.items.map((item) => item.label);
-  assert.deepEqual(labels, ['RHT Ventures Ltd.', 'CartStacks', 'Gift Pacific', 'All Operating Brands']);
+
+  const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
+
+  assert.deepEqual(
+    byId['about-me'].items.map((i) => ({ label: i.label, kind: i.kind, target: i.target })),
+    [
+      { label: 'Home', kind: 'scroll', target: 'hero' },
+      { label: 'Personal Info', kind: 'modal', target: 'personal-info' },
+      { label: 'Hobbies', kind: 'modal', target: 'hobbies' },
+      { label: 'Blogs', kind: 'modal', target: 'blogs' },
+    ]
+  );
+
+  assert.deepEqual(
+    byId['career'].items.map((i) => i.label),
+    [
+      'Business Development',
+      'Digital Marketing',
+      'Sales Representative',
+      'Social Media Management',
+      'Leadership',
+    ]
+  );
+
+  assert.deepEqual(
+    byId['foundation'].items.map((i) => i.label),
+    ['Academic', 'Internships', 'Trainings']
+  );
+
+  assert.deepEqual(
+    byId['partners'].items.map((i) => i.label),
+    ['Clients', 'Brands']
+  );
+
+  assert.deepEqual(
+    byId['showcase'].items.map((i) => i.label),
+    ['Gallery', 'Brand Setup']
+  );
+
+  // Every modal item resolves complete metadata
+  const modalItems = groups.flatMap((g) => g.items).filter((item) => item.kind === 'modal');
+  assert.equal(modalItems.length, 15);
+  for (const item of modalItems) {
+    assert.ok(item.modalId, `Expected modalId on ${item.label}`);
+    const meta = getBioModalMeta(item.modalId);
+    assert.equal(meta.id, item.modalId);
+    assert.ok(meta.title.length > 0);
+    assert.ok(meta.subtitle.length > 0);
+  }
+
+  // Contact header button modal metadata resolves cleanly
+  const contactMeta = getBioModalMeta('contact');
+  assert.equal(contactMeta.id, 'contact');
+  assert.equal(contactMeta.title, 'Contact & Inquiry');
 });
 
 test('computeNotchVanishProgress starts at 0, eases smoothly, and reaches 1 when Profile appears', () => {

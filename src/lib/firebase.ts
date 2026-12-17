@@ -7,7 +7,13 @@ import {
   onAuthStateChanged,
   type User,
 } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  doc,
+  getDocFromServer,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import calendarFirebaseConfig from '../../firebase-calendar-config.json';
 
@@ -16,7 +22,21 @@ const primaryApp = getApps().some((a) => a.name === '[DEFAULT]')
   ? getApp()
   : initializeApp(firebaseConfig);
 
-export const db = getFirestore(primaryApp, firebaseConfig.firestoreDatabaseId);
+// Force long-polling transport so proxies, VPNs, ISPs, or sandboxed iframes that
+// buffer chunked HTTP/2 WebChannel streams never stall for 10s into offline mode.
+function createPrimaryFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      primaryApp,
+      { experimentalForceLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(primaryApp, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createPrimaryFirestore();
 export const auth = getAuth(primaryApp);
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
@@ -81,8 +101,23 @@ export async function signOutAdmin(): Promise<void> {
   cachedCalendarEmail = null;
 }
 
+export function isFirestoreOfflineError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    code === 'unavailable' ||
+    code === 'failed-precondition' ||
+    message.includes('the client is offline') ||
+    message.includes('Could not reach Cloud Firestore backend')
+  );
+}
+
 // Mandatory Firestore connection health probe
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {

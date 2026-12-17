@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Check, Copy, Download } from 'lucide-react';
 import type { ProfileDoc } from '../../types/cms';
 import { Eyebrow } from './Eyebrow';
@@ -11,6 +11,7 @@ import {
   resolveCvDownloadUrl,
 } from './cvPortfolioData';
 import { BackToTopButton } from '../ui/BackToTopButton';
+import { BioInquiryDesk } from './BioInquiryDesk';
 
 interface BioContactFooterProps {
   founder: ProfileDoc;
@@ -23,8 +24,14 @@ export const BioContactFooter: React.FC<BioContactFooterProps> = ({
   corporateName,
   onScrollToTop,
 }) => {
+  const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const handleGoToVentureHero = () => {
+    navigate('/');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
 
   const resolvedCvUrl = resolveCvDownloadUrl(founder.cvUrl);
   const downloadFilename = (founder.cvFilename || '').trim() || CV_PDF_DEFAULT_FILENAME;
@@ -46,7 +53,7 @@ export const BioContactFooter: React.FC<BioContactFooterProps> = ({
       data-testid="bio-section-contact"
     >
       <div className="bio-container">
-        <Eyebrow index="06" label="Contact" rightLabel="References & Direct Inquiry" />
+        <Eyebrow index="06" label="Contact" rightLabel="References & Inquiry" />
 
         <div className="bio-corp-contact-grid">
           {/* Left: Verified References */}
@@ -135,10 +142,25 @@ export const BioContactFooter: React.FC<BioContactFooterProps> = ({
           </div>
         </div>
 
+        {/* Embedded Direct Inquiry Contact Desk */}
+        <div className="bio-corp-inquiry-section">
+          <BioInquiryDesk variant="embedded" idPrefix="bio-footer-enq" />
+        </div>
+
         {/* Quiet Corporate Bottom Bar */}
         <div className="bio-corp-bottom-bar">
-          <div>
-            © {currentYear} {CV_PROFILE.fullName} · {corporateName}
+          <div className="bio-corp-copyright">
+            <span>© {currentYear} {CV_PROFILE.fullName}</span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={handleGoToVentureHero}
+              className="bio-corp-venture-btn"
+              aria-label={`Go to ${corporateName} main venture hero view`}
+            >
+              <span>{corporateName}</span>
+              <ArrowUpRight className="bio-corp-venture-btn-icon" aria-hidden="true" />
+            </button>
           </div>
 
           <div className="bio-corp-bottom-links">

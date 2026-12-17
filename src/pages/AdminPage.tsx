@@ -50,6 +50,7 @@ import { AdminMediaLibrary } from '../components/admin/AdminMediaLibrary';
 import { AdminThemeNavSeo } from '../components/admin/AdminThemeNavSeo';
 import { AdminOperations } from '../components/admin/AdminOperations';
 import { AdminExecutiveCalendar } from '../components/admin/AdminExecutiveCalendar';
+import { AdminGliderRadioNav } from '../components/admin/AdminGliderRadioNav';
 
 interface NavEntry extends AdminNavMeta {
   icon: React.ComponentType<{ className?: string }>;
@@ -122,6 +123,7 @@ export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>(() => searchParams.get('tab') || 'overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [signInMinimized, setSignInMinimized] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
@@ -243,16 +245,40 @@ export const AdminPage: React.FC = () => {
         />
         {wallpaperLayer}
 
-        <div className="admin-glass-shell relative z-10 max-w-[420px] w-full rounded-[20px] overflow-hidden">
-          {/* Top-right window chrome matching reference */}
-          <div className="px-5 pt-4 flex items-center justify-end">
-            <div className="admin-window-chrome">
-              <span className="admin-window-chrome-btn pointer-events-none" aria-hidden="true">
-                <Minus className="w-3 h-3" />
-              </span>
-              <span className="admin-window-chrome-btn pointer-events-none" aria-hidden="true">
-                <Square className="w-2.5 h-2.5" />
-              </span>
+        <div
+          className={`admin-glass-shell relative z-10 w-full rounded-[20px] overflow-hidden transition-all duration-300 ${
+            signInMinimized ? 'max-w-[340px]' : 'max-w-[420px]'
+          }`}
+        >
+          {/* Top-right window chrome matching unified sidebar control */}
+          <div
+            className={`px-5 flex items-center ${
+              signInMinimized ? 'py-3.5 justify-between gap-3' : 'pt-4 justify-end'
+            }`}
+          >
+            {signInMinimized && (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <RhtBrandMark className="w-6 h-6 shrink-0" />
+                <span className="text-[14px] font-semibold tracking-[-0.02em] text-white truncate">
+                  RHT Ventures
+                </span>
+              </div>
+            )}
+            <div className="admin-window-chrome shrink-0">
+              <button
+                type="button"
+                onClick={() => setSignInMinimized((prev) => !prev)}
+                aria-label={signInMinimized ? 'Maximize panel' : 'Minimize panel'}
+                aria-expanded={!signInMinimized}
+                title={signInMinimized ? 'Maximize panel' : 'Minimize panel'}
+                className="admin-window-chrome-btn"
+              >
+                {signInMinimized ? (
+                  <Square className="w-2.5 h-2.5" />
+                ) : (
+                  <Minus className="w-3 h-3" />
+                )}
+              </button>
               <Link
                 to="/"
                 className="admin-window-chrome-btn"
@@ -264,7 +290,8 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="px-7 sm:px-9 pt-4 pb-8 space-y-6 text-center">
+          {!signInMinimized && (
+            <div className="px-7 sm:px-9 pt-4 pb-8 space-y-6 text-center">
             <div className="flex flex-col items-center gap-3.5">
               <div className="flex items-center gap-3">
                 <RhtBrandMark className="w-9 h-9 shrink-0" />
@@ -335,6 +362,7 @@ export const AdminPage: React.FC = () => {
               </Link>
             </div>
           </div>
+          )}
         </div>
       </div>
     );
@@ -383,21 +411,17 @@ export const AdminPage: React.FC = () => {
               <div className="admin-window-chrome">
                 <button
                   type="button"
-                  onClick={() => setSidebarCollapsed(true)}
-                  aria-label="Collapse sidebar to icon rail"
-                  title="Collapse to icon rail"
-                  className="admin-window-chrome-btn hidden lg:inline-flex"
-                >
-                  <Minus className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
                   onClick={() => setSidebarCollapsed((prev) => !prev)}
-                  aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Toggle sidebar width'}
-                  title={sidebarCollapsed ? 'Expand sidebar' : 'Compact icon rail'}
+                  aria-label={sidebarCollapsed ? 'Maximize panel' : 'Minimize panel'}
+                  aria-expanded={!sidebarCollapsed}
+                  title={sidebarCollapsed ? 'Maximize panel' : 'Minimize panel'}
                   className="admin-window-chrome-btn hidden lg:inline-flex"
                 >
-                  <Square className="w-2.5 h-2.5" />
+                  {sidebarCollapsed ? (
+                    <Square className="w-2.5 h-2.5" />
+                  ) : (
+                    <Minus className="w-3 h-3" />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -516,86 +540,30 @@ export const AdminPage: React.FC = () => {
 
             {/* Scrollable Navigation Menu (All 15 items preserved verbatim) */}
             <nav
-              className="flex-1 overflow-y-auto admin-glass-scroll pb-3 space-y-3"
+              className={`flex-1 overflow-y-auto overflow-x-hidden admin-glass-scroll pb-3 ${
+                sidebarCollapsed ? 'px-3 lg:px-1.5' : 'px-3'
+              }`}
               aria-label="Admin CMS navigation"
             >
               {groupedNav.length === 0 ? (
-                <div className={`px-5 py-6 text-center ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-                  <p className="text-xs text-[#8B8E9C]">No matching modules</p>
+                <div className={`px-3 py-6 text-center ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                  <p className="text-xs text-[#A9BDC9]/75">No matching modules</p>
                   <button
                     type="button"
                     onClick={() => setNavSearch('')}
-                    className="mt-2 text-xs text-purple-300 hover:text-purple-200 underline"
+                    className="mt-2 text-xs text-[#A9BDC9] hover:text-[#E8EFF3] underline transition-colors"
                   >
                     Clear search
                   </button>
                 </div>
               ) : (
-                groupedNav.map((section, groupIdx) => (
-                  <div key={section.group} className="space-y-0.5">
-                    {!sidebarCollapsed && groupIdx > 0 && (
-                      <p className="px-5 pt-2 pb-1 text-[10.5px] font-medium text-[#6C6F7E] tracking-[0.04em]">
-                        {section.group}
-                      </p>
-                    )}
-                    {section.items.map((entry) => {
-                      const Icon = entry.icon;
-                      const isActive = (activeEntry?.id || 'overview') === entry.id;
-                      const showUnreadBadge = entry.id === 'enquiries' && Boolean(unreadBadgeLabel);
-                      return (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          onClick={() => navigateAdminTab(entry.id)}
-                          aria-current={isActive ? 'page' : undefined}
-                          title={sidebarCollapsed ? entry.label : undefined}
-                          className={`admin-nav-btn ${isActive ? 'is-active' : ''} ${
-                            sidebarCollapsed
-                              ? 'px-5 lg:px-0 lg:justify-center justify-between'
-                              : 'px-5 justify-between gap-2.5'
-                          }`}
-                        >
-                          <span
-                            className={`flex items-center min-w-0 ${
-                              sidebarCollapsed ? 'gap-3 lg:gap-0' : 'gap-3'
-                            }`}
-                          >
-                            <Icon
-                              className={`w-[17px] h-[17px] shrink-0 transition-colors ${
-                                isActive ? 'text-white' : 'text-[#8B8E9C]'
-                              }`}
-                            />
-                            <span
-                              className={`text-[13px] truncate ${
-                                isActive ? 'font-medium text-white' : 'font-normal'
-                              } ${sidebarCollapsed ? 'lg:hidden' : ''}`}
-                            >
-                              {entry.label}
-                            </span>
-                          </span>
-
-                          {showUnreadBadge && (
-                            <>
-                              <span
-                                className={`admin-violet-badge shrink-0 ${
-                                  sidebarCollapsed ? 'lg:hidden' : ''
-                                }`}
-                              >
-                                {unreadBadgeLabel}
-                              </span>
-                              {sidebarCollapsed && (
-                                <span
-                                  className="hidden lg:block admin-rail-badge-dot"
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))
+                <AdminGliderRadioNav
+                  groupedNav={groupedNav}
+                  activeId={activeEntry?.id || 'overview'}
+                  onSelect={navigateAdminTab}
+                  sidebarCollapsed={sidebarCollapsed}
+                  unreadBadgeLabel={unreadBadgeLabel}
+                />
               )}
             </nav>
           </div>

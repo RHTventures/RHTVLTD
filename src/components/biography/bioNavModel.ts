@@ -1,17 +1,44 @@
 import type { BrandEntity, SocialLink } from '../../types/cms';
 
+export type BioModalEndpointId =
+  | 'personal-info'
+  | 'hobbies'
+  | 'blogs'
+  | 'business-development'
+  | 'digital-marketing'
+  | 'sales-representative'
+  | 'social-media-management'
+  | 'leadership'
+  | 'academic'
+  | 'internships'
+  | 'trainings'
+  | 'clients'
+  | 'brands'
+  | 'gallery'
+  | 'brand-setup'
+  | 'contact';
+
 export interface BioNavDropdownItem {
   id: string;
   label: string;
   description?: string;
-  kind: 'scroll' | 'route' | 'download';
+  kind: 'scroll' | 'route' | 'download' | 'modal';
   target: string;
+  modalId?: BioModalEndpointId;
 }
 
 export interface BioNavDropdownGroup {
   id: string;
   label: string;
   items: BioNavDropdownItem[];
+}
+
+export interface BioModalEndpointMeta {
+  id: BioModalEndpointId;
+  groupId: string;
+  groupLabel: string;
+  title: string;
+  subtitle: string;
 }
 
 export type BioSocialPlatform = 'linkedin' | 'x' | 'facebook' | 'instagram' | 'youtube';
@@ -73,7 +100,7 @@ export function computeNotchVanishProgress({
  * - heroExpand reaches 1.0 rapidly (~first 22% of scroll) so the Founder portrait surface
  *   immediately extends upward over the top border and outward edge-to-edge before any seam can appear.
  * - bezelOpacity dissolves the entire unified upper border + both top corner panels together as one surface.
- * - contentOpacity glides and dissolves the corner brand & social/CV controls cleanly in lockstep.
+ * - contentOpacity glides and dissolves the corner brand & Contact/CV controls cleanly in lockstep.
  */
 export function computeNotchOpticalState(progress: number): NotchOpticalState {
   const p = Math.max(0, Math.min(1, progress));
@@ -205,113 +232,281 @@ export function buildBioSocialLinks(
   ];
 }
 
-export function buildBioNavGroups(brands: BrandEntity[]): BioNavDropdownGroup[] {
-  const publishedBrands = brands
-    .filter((b) => b.status === 'published')
-    .slice()
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+export const BIO_MODAL_METADATA: Record<BioModalEndpointId, BioModalEndpointMeta> = {
+  'personal-info': {
+    id: 'personal-info',
+    groupId: 'about-me',
+    groupLabel: 'About Me',
+    title: 'Personal Info',
+    subtitle: 'Executive identity, location, languages & direct contact dossier',
+  },
+  hobbies: {
+    id: 'hobbies',
+    groupId: 'about-me',
+    groupLabel: 'About Me',
+    title: 'Hobbies & Pursuits',
+    subtitle: 'Personal disciplines, creative craft & off-duty explorations',
+  },
+  blogs: {
+    id: 'blogs',
+    groupId: 'about-me',
+    groupLabel: 'About Me',
+    title: 'Blogs & Essays',
+    subtitle: 'Long-form notes on business intelligence, digital growth & venture building',
+  },
+  'business-development': {
+    id: 'business-development',
+    groupId: 'career',
+    groupLabel: 'Career',
+    title: 'Business Development',
+    subtitle: 'Client companies & commercial growth engagements as a Business Developer',
+  },
+  'digital-marketing': {
+    id: 'digital-marketing',
+    groupId: 'career',
+    groupLabel: 'Career',
+    title: 'Digital Marketing',
+    subtitle: 'Client companies & performance marketing campaigns as a Digital Marketer',
+  },
+  'sales-representative': {
+    id: 'sales-representative',
+    groupId: 'career',
+    groupLabel: 'Career',
+    title: 'Sales Representative',
+    subtitle: 'Client organizations & consultative revenue outcomes as a Sales Executive',
+  },
+  'social-media-management': {
+    id: 'social-media-management',
+    groupId: 'career',
+    groupLabel: 'Career',
+    title: 'Social Media Management',
+    subtitle: 'Client accounts combining multi-platform social ops & business development',
+  },
+  leadership: {
+    id: 'leadership',
+    groupId: 'career',
+    groupLabel: 'Career',
+    title: 'Leadership & Ventures',
+    subtitle: 'Holding governance, operating brands & institutional leadership mandates',
+  },
+  academic: {
+    id: 'academic',
+    groupId: 'foundation',
+    groupLabel: 'Foundation',
+    title: 'Academic Foundation',
+    subtitle: 'Formal university degrees, academic distinction & quantitative focus',
+  },
+  internships: {
+    id: 'internships',
+    groupId: 'foundation',
+    groupLabel: 'Foundation',
+    title: 'Internships',
+    subtitle: 'Applied industry internship programs, analytics & market research',
+  },
+  trainings: {
+    id: 'trainings',
+    groupId: 'foundation',
+    groupLabel: 'Foundation',
+    title: 'Trainings & Courses',
+    subtitle: 'Online and offline professional certifications, bootcamps & workshops',
+  },
+  clients: {
+    id: 'clients',
+    groupId: 'partners',
+    groupLabel: 'Partners',
+    title: 'Clients',
+    subtitle: 'Previous and active in-person clients receiving direct advisory & execution',
+  },
+  brands: {
+    id: 'brands',
+    groupId: 'partners',
+    groupLabel: 'Partners',
+    title: 'Brands & Organizations',
+    subtitle: 'Companies worked for and operating brands currently supported',
+  },
+  gallery: {
+    id: 'gallery',
+    groupId: 'showcase',
+    groupLabel: 'Showcase',
+    title: 'Creative Gallery',
+    subtitle: 'Curated showcase of edited images, visual assets & produced video reels',
+  },
+  'brand-setup': {
+    id: 'brand-setup',
+    groupId: 'showcase',
+    groupLabel: 'Showcase',
+    title: 'Brand Setup',
+    subtitle: 'End-to-end brand architectures, positioning & digital identities built',
+  },
+  contact: {
+    id: 'contact',
+    groupId: 'contact',
+    groupLabel: 'Direct Correspondence',
+    title: 'Contact & Inquiry',
+    subtitle: 'Direct channels and executive inquiry desk for partnerships, brands & advisory',
+  },
+};
 
-  const ventureItems: BioNavDropdownItem[] = [
-    {
-      id: 'venture-rht-home',
-      label: 'RHT Ventures Ltd.',
-      description: 'Parent holding & ecosystem',
-      kind: 'route',
-      target: '/',
-    },
-    ...publishedBrands.map((brand) => ({
-      id: `venture-brand-${brand.id}`,
-      label: brand.name,
-      description: brand.category || 'Operating Brand',
-      kind: 'route' as const,
-      target: `/ventures/brands/${brand.slug}`,
-    })),
-    {
-      id: 'venture-brands-dir',
-      label: 'All Operating Brands',
-      description: 'Complete portfolio directory',
-      kind: 'route',
-      target: '/ventures/brands',
-    },
-  ];
+export function getBioModalMeta(id: BioModalEndpointId): BioModalEndpointMeta {
+  return BIO_MODAL_METADATA[id];
+}
 
+export function buildBioNavGroups(_brands?: BrandEntity[]): BioNavDropdownGroup[] {
   return [
     {
-      id: 'profile',
-      label: 'Profile',
+      id: 'about-me',
+      label: 'About Me',
       items: [
         {
-          id: 'profile-summary',
-          label: 'Executive Summary',
-          description: 'Background & commercial focus',
-          kind: 'scroll',
-          target: 'story',
-        },
-        {
-          id: 'profile-skills',
-          label: 'Core Capabilities',
-          description: 'BI, digital marketing & AI ops',
-          kind: 'scroll',
-          target: 'story',
-        },
-        {
-          id: 'profile-top',
-          label: 'Portrait & Intro',
-          description: 'Return to hero view',
+          id: 'about-home',
+          label: 'Home',
+          description: 'Return to portrait & hero view',
           kind: 'scroll',
           target: 'hero',
         },
-      ],
-    },
-    {
-      id: 'experience',
-      label: 'Experience',
-      items: [
         {
-          id: 'exp-timeline',
-          label: 'Career Timeline',
-          description: 'Leadership & marketing roles',
-          kind: 'scroll',
-          target: 'experience',
+          id: 'about-personal-info',
+          label: 'Personal Info',
+          description: 'Core personal details & languages',
+          kind: 'modal',
+          target: 'personal-info',
+          modalId: 'personal-info',
         },
         {
-          id: 'exp-credentials',
-          label: 'Education & Certifications',
-          description: 'Degrees, training & languages',
-          kind: 'scroll',
-          target: 'credentials',
+          id: 'about-hobbies',
+          label: 'Hobbies',
+          description: 'Personal interests & creative pursuits',
+          kind: 'modal',
+          target: 'hobbies',
+          modalId: 'hobbies',
         },
         {
-          id: 'exp-references',
-          label: 'Verified References',
-          description: 'Academic & banking referees',
-          kind: 'scroll',
-          target: 'contact',
+          id: 'about-blogs',
+          label: 'Blogs',
+          description: 'Articles on growth, BI & strategy',
+          kind: 'modal',
+          target: 'blogs',
+          modalId: 'blogs',
         },
       ],
     },
     {
-      id: 'ventures',
-      label: 'Ventures',
-      items: ventureItems,
-    },
-    {
-      id: 'work',
-      label: 'Projects',
+      id: 'career',
+      label: 'Career',
       items: [
         {
-          id: 'work-campaigns',
-          label: 'Selected Campaigns',
-          description: 'Highlighted strategy playbooks',
-          kind: 'scroll',
-          target: 'campaigns',
+          id: 'career-business-development',
+          label: 'Business Development',
+          description: 'Client companies & B2B pipeline work',
+          kind: 'modal',
+          target: 'business-development',
+          modalId: 'business-development',
         },
         {
-          id: 'work-portfolio',
-          label: 'All RHT Projects',
-          description: 'Cross-brand live initiatives',
-          kind: 'route',
-          target: '/projects',
+          id: 'career-digital-marketing',
+          label: 'Digital Marketing',
+          description: 'Paid acquisition, analytics & growth',
+          kind: 'modal',
+          target: 'digital-marketing',
+          modalId: 'digital-marketing',
+        },
+        {
+          id: 'career-sales-representative',
+          label: 'Sales Representative',
+          description: 'Sales executive targets & client retention',
+          kind: 'modal',
+          target: 'sales-representative',
+          modalId: 'sales-representative',
+        },
+        {
+          id: 'career-social-media-management',
+          label: 'Social Media Management',
+          description: 'Multi-channel social ops & BD growth',
+          kind: 'modal',
+          target: 'social-media-management',
+          modalId: 'social-media-management',
+        },
+        {
+          id: 'career-leadership',
+          label: 'Leadership',
+          description: 'Ventures & operating brand pages',
+          kind: 'modal',
+          target: 'leadership',
+          modalId: 'leadership',
+        },
+      ],
+    },
+    {
+      id: 'foundation',
+      label: 'Foundation',
+      items: [
+        {
+          id: 'foundation-academic',
+          label: 'Academic',
+          description: 'University degree & academic record',
+          kind: 'modal',
+          target: 'academic',
+          modalId: 'academic',
+        },
+        {
+          id: 'foundation-internships',
+          label: 'Internships',
+          description: 'Industry internship program details',
+          kind: 'modal',
+          target: 'internships',
+          modalId: 'internships',
+        },
+        {
+          id: 'foundation-trainings',
+          label: 'Trainings',
+          description: 'Online & offline courses & certifications',
+          kind: 'modal',
+          target: 'trainings',
+          modalId: 'trainings',
+        },
+      ],
+    },
+    {
+      id: 'partners',
+      label: 'Partners',
+      items: [
+        {
+          id: 'partners-clients',
+          label: 'Clients',
+          description: 'Previous & active in-person clients',
+          kind: 'modal',
+          target: 'clients',
+          modalId: 'clients',
+        },
+        {
+          id: 'partners-brands',
+          label: 'Brands',
+          description: 'Companies worked for & active brands',
+          kind: 'modal',
+          target: 'brands',
+          modalId: 'brands',
+        },
+      ],
+    },
+    {
+      id: 'showcase',
+      label: 'Showcase',
+      items: [
+        {
+          id: 'showcase-gallery',
+          label: 'Gallery',
+          description: 'Edited images, visuals & video reels',
+          kind: 'modal',
+          target: 'gallery',
+          modalId: 'gallery',
+        },
+        {
+          id: 'showcase-brand-setup',
+          label: 'Brand Setup',
+          description: 'All brands architected & launched',
+          kind: 'modal',
+          target: 'brand-setup',
+          modalId: 'brand-setup',
         },
       ],
     },

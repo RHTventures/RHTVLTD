@@ -18,6 +18,7 @@ import {
   auth,
   db,
   handleFirestoreError,
+  isFirestoreOfflineError,
   OperationType,
   signInAdminWithGoogle,
   signOutAdmin,
@@ -199,7 +200,20 @@ export const EcosystemProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Listen to Firebase Auth state and resolve RBAC role
   useEffect(() => {
+    let active = true;
+    let roleRetryUnsub: (() => void) | null = null;
+
+    const cleanupRoleRetry = () => {
+      if (roleRetryUnsub) {
+        roleRetryUnsub();
+        roleRetryUnsub = null;
+      }
+    };
+
     const unsub = onAuthStateChanged(auth, async (user) => {
+      cleanupRoleRetry();
+      if (!active) return;
+
       setAuthUser(user);
       if (!user || !user.emailVerified) {
         setStaffRole(null);
@@ -207,43 +221,88 @@ export const EcosystemProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return;
       }
 
-      try {
-        const userRef = doc(db, 'users', user.uid);
-        const snap = await getDoc(userRef);
-        if (snap.exists()) {
-          const data = snap.data();
+      const isBootstrappedSuperAdmin = user.email === BOOTSTRAPPED_SUPER_ADMIN_EMAIL;
+      if (isBootstrappedSuperAdmin) {
+        setStaffRole('super_admin');
+      }
+
+      const userRef = doc(db, 'users', user.uid);
+      const applyUserSnapshot = async (exists: boolean, data?: Record<string, unknown>) => {
+        if (!active) return;
+        if (exists && data) {
           if (data.status === 'active') {
             setStaffRole(data.role as StaffRole);
           } else {
             setStaffRole(null);
           }
-        } else if (user.email === BOOTSTRAPPED_SUPER_ADMIN_EMAIL) {
-          // Bootstrap initial Super Administrator profile cleanly
-          await setDoc(userRef, {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName || 'Rahat Iqbal (RHT)',
-            role: 'super_admin',
-            status: 'active',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          setStaffRole('super_admin');
+          return;
+        }
+        if (isBootstrappedSuperAdmin) {
+          try {
+            // Bootstrap initial Super Administrator profile cleanly
+            await setDoc(userRef, {
+              uid: user.uid,
+              email: user.email,
+              displayName: user.displayName || 'Rahat Iqbal (RHT)',
+              role: 'super_admin',
+              status: 'active',
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } catch (writeErr) {
+            if (!isFirestoreOfflineError(writeErr)) {
+              console.warn('Super admin profile bootstrap notice:', writeErr);
+            }
+          }
+          if (active) setStaffRole('super_admin');
         } else {
           setStaffRole(null);
         }
+      };
+
+      try {
+        const snap = await getDoc(userRef);
+        await applyUserSnapshot(snap.exists(), snap.exists() ? (snap.data() as Record<string, unknown>) : undefined);
       } catch (err) {
-        console.error('Role resolution error:', err);
-        if (user.email === BOOTSTRAPPED_SUPER_ADMIN_EMAIL) {
-          setStaffRole('super_admin');
+        if (isFirestoreOfflineError(err)) {
+          // Transient offline/network startup: keep bootstrapped role active and auto-resolve once back online
+          if (isBootstrappedSuperAdmin) {
+            setStaffRole('super_admin');
+          }
+          roleRetryUnsub = onSnapshot(
+            userRef,
+            (liveSnap) => {
+              if (!active || liveSnap.metadata.fromCache) return;
+              void applyUserSnapshot(
+                liveSnap.exists(),
+                liveSnap.exists() ? (liveSnap.data() as Record<string, unknown>) : undefined
+              );
+              cleanupRoleRetry();
+            },
+            () => {
+              // Ignore transient reconnect listener notices; role stays safe
+            }
+          );
         } else {
-          setStaffRole(null);
+          console.error('Role resolution error:', err);
+          if (isBootstrappedSuperAdmin) {
+            setStaffRole('super_admin');
+          } else {
+            setStaffRole(null);
+          }
         }
       } finally {
-        setAuthReady(true);
+        if (active) {
+          setAuthReady(true);
+        }
       }
     });
-    return () => unsub();
+
+    return () => {
+      active = false;
+      cleanupRoleRetry();
+      unsub();
+    };
   }, []);
 
   // Subscribe to public/CMS collections (filtered for public visitors, full for staff)

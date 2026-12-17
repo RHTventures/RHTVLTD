@@ -98,7 +98,7 @@
   }
 }
 
-/* Minimal Top-Right Window Chrome Strip (— □ ×) */
+/* Minimal Top-Right Window Chrome Strip (Minimize/Maximize + Close) */
 .admin-window-chrome {
   display: inline-flex;
   align-items: center;

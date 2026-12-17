@@ -1,0 +1,213 @@
+/*
+ * From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/quick-panther-98
+ * MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati)
+ *
+ * Adapted and scoped (.adm-glider-*) for RHT Ventures Admin Sidebar Navigation
+ * using the Founder Biography Site's Arctic Harbor color palette:
+ *   --arctic-deep:    #08131f
+ *   --arctic-harbor:  #16314a
+ *   --arctic-fjord:   #2e4f6b
+ *   --arctic-mist:    #5f7f98
+ *   --arctic-glacier: #a9bdc9
+ *   --arctic-ice:     #e8eff3
+ */
+
+.adm-glider-radio {
+  --adm-arctic-deep: #08131f;
+  --adm-arctic-harbor: #16314a;
+  --adm-arctic-fjord: #2e4f6b;
+  --adm-arctic-mist: #5f7f98;
+  --adm-arctic-glacier: #a9bdc9;
+  --adm-arctic-ice: #e8eff3;
+
+  --adm-glider-main: var(--adm-arctic-glacier);
+  --adm-glider-core: var(--adm-arctic-ice);
+  --adm-glider-sweep: rgba(169, 189, 201, 0.22);
+  --adm-glider-sweep-mid: rgba(46, 79, 107, 0.16);
+  --adm-glider-y: 0px;
+  --adm-glider-h: 42px;
+
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 4px 0 4px 0.5rem;
+}
+
+.adm-glider-radio[data-collapsed='true'] {
+  padding-left: 0;
+}
+
+/* Keep each radio input in normal flow at 0x0 right beside its label so focusing
+   a radio item at the bottom of the scrollable sidebar never jumps scrollTop to 0 */
+.adm-glider-input {
+  position: relative;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* Vertical hairline rail along the left edge of the menu */
+.adm-glider-track {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgba(8, 19, 31, 0) 0%,
+    rgba(46, 79, 107, 0.72) 15%,
+    rgba(95, 127, 152, 0.62) 50%,
+    rgba(46, 79, 107, 0.72) 85%,
+    rgba(8, 19, 31, 0) 100%
+  );
+}
+
+/* Elastic glowing vertical glider indicator matching quick-panther-98 */
+.adm-glider-bar {
+  position: relative;
+  height: var(--adm-glider-h);
+  width: 100%;
+  background: linear-gradient(
+    0deg,
+    rgba(8, 19, 31, 0) 0%,
+    var(--adm-glider-main) 24%,
+    var(--adm-glider-core) 50%,
+    var(--adm-glider-main) 76%,
+    rgba(8, 19, 31, 0) 100%
+  );
+  transform: translate3d(0, var(--adm-glider-y), 0);
+  transition:
+    transform 0.5s cubic-bezier(0.37, 1.95, 0.66, 0.56),
+    height 0.3s ease,
+    opacity 0.25s ease;
+  will-change: transform;
+}
+
+/* Blurred Arctic Glacier luminescence halo on the glider rail */
+.adm-glider-bar::before {
+  content: '';
+  position: absolute;
+  height: 66%;
+  width: 340%;
+  left: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--adm-glider-main);
+  filter: blur(10px);
+}
+
+/* Horizontal Arctic Harbor ambient light sweep across the active item */
+.adm-glider-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 196px;
+  background: linear-gradient(
+    90deg,
+    var(--adm-glider-sweep) 0%,
+    var(--adm-glider-sweep-mid) 46%,
+    rgba(8, 19, 31, 0) 100%
+  );
+}
+
+.adm-glider-radio[data-collapsed='true'] .adm-glider-bar::after {
+  width: 60px;
+}
+
+.adm-glider-group-heading {
+  padding: 0.7rem 0.75rem 0.25rem;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(95, 127, 152, 0.85);
+  user-select: none;
+}
+
+.adm-glider-label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-height: 40px;
+  padding: 0.55rem 0.75rem;
+  position: relative;
+  z-index: 1;
+  color: rgba(169, 189, 201, 0.68);
+  transition: color 0.3s ease-in-out, background-color 0.22s ease;
+  user-select: none;
+}
+
+.adm-glider-label:hover {
+  color: var(--adm-arctic-ice);
+}
+
+.adm-glider-input:checked + .adm-glider-label {
+  color: var(--adm-arctic-ice);
+  text-shadow: 0 0 18px rgba(169, 189, 201, 0.28);
+}
+
+.adm-glider-input:focus-visible + .adm-glider-label {
+  outline: none;
+  box-shadow: inset 0 0 0 1px rgba(169, 189, 201, 0.38);
+  border-radius: 6px;
+}
+
+.adm-glider-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--adm-arctic-mist);
+  transition: color 0.3s ease-in-out;
+}
+
+.adm-glider-label:hover .adm-glider-icon {
+  color: var(--adm-arctic-glacier);
+}
+
+.adm-glider-input:checked + .adm-glider-label .adm-glider-icon {
+  color: var(--adm-arctic-ice);
+}
+
+/* Arctic Harbor badge styling for unread enquiries inside the Founder-colored menu */
+.adm-glider-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--adm-arctic-deep);
+  background: linear-gradient(135deg, #e8eff3 0%, #a9bdc9 100%);
+  box-shadow:
+    0 2px 10px rgba(169, 189, 201, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.adm-glider-rail-dot {
+  position: absolute;
+  top: 7px;
+  right: 17px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--adm-arctic-glacier);
+  box-shadow: 0 0 9px 2px rgba(169, 189, 201, 0.72);
+}

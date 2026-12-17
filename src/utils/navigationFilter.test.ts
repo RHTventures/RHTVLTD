@@ -13,15 +13,37 @@ const SAMPLE_NAV: NavigationItem[] = [
   { id: 'foot-about', location: 'footer', label: 'About', href: '/about', isExternal: false, isVisible: true, sortOrder: 1 },
 ];
 
-test('selectHeaderNavigation omits Portfolio/Ventures and maps About->/home, Brands->/brands, Projects->/projects', () => {
+test('selectHeaderNavigation omits Portfolio/Ventures, maps canonical routes, and includes Network', () => {
   const result = selectHeaderNavigation(SAMPLE_NAV);
   assert.deepEqual(
     result.map((item) => item.label),
-    ['About', 'Brands', 'Projects']
+    ['About', 'Brands', 'Projects', 'Network']
   );
   assert.deepEqual(
     result.map((item) => item.href),
-    ['/home', '/brands', '/projects']
+    ['/home', '/brands', '/projects', '/network']
+  );
+});
+
+test('selectHeaderNavigation respects explicit hidden Network config and does not duplicate Network', () => {
+  const withExplicitNetwork: NavigationItem[] = [
+    ...SAMPLE_NAV,
+    { id: 'nav-net', location: 'header', label: 'Network', href: '/network', isExternal: false, isVisible: true, sortOrder: 2 },
+  ];
+  const visibleResult = selectHeaderNavigation(withExplicitNetwork);
+  assert.deepEqual(
+    visibleResult.map((item) => item.label),
+    ['About', 'Network', 'Brands', 'Projects']
+  );
+
+  const withHiddenNetwork: NavigationItem[] = [
+    ...SAMPLE_NAV,
+    { id: 'nav-net-hidden', location: 'header', label: 'Network', href: '/network', isExternal: false, isVisible: false, sortOrder: 6 },
+  ];
+  const hiddenResult = selectHeaderNavigation(withHiddenNetwork);
+  assert.deepEqual(
+    hiddenResult.map((item) => item.label),
+    ['About', 'Brands', 'Projects']
   );
 });
 
@@ -36,9 +58,10 @@ test('selectHeaderNavigation handles trailing slashes, legacy paths, and case-in
   const result = selectHeaderNavigation(dirtyNav);
   assert.deepEqual(
     result.map((item) => item.href),
-    ['/home', '/brands']
+    ['/home', '/brands', '/network']
   );
   assert.equal(normalizePublicNavHref('/home'), '/home');
   assert.equal(normalizePublicNavHref('/brands'), '/brands');
   assert.equal(normalizePublicNavHref('/projects'), '/projects');
+  assert.equal(normalizePublicNavHref('/network'), '/network');
 });

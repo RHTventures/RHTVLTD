@@ -9,14 +9,17 @@ import {
   FacetedMeshData,
   OrbitDragState,
   applyOrbitDragDelta,
+  beginOrbitDrag,
   buildFacetedHexShieldMeshData,
   buildOuterVChevronMeshData,
   computeLumeaOrbitRingSpecs,
   computeRhtLogoPose,
   createInitialOrbitDragState,
+  endOrbitDrag,
   resetOrbitStateToDefault,
   shouldAutoResetOrbit,
 } from './rhtLogoGeometry';
+import type { SyncedHoverFrame } from './portraitDepthField';
 
 export type RhtAtmosphereMode = 'neural' | 'lumea' | 'midnight-fern';
 
@@ -46,6 +49,7 @@ export interface RhtLogo3DStage {
     centerOffsetX: number;
     prefersReducedMotion: boolean;
     idleSec?: number;
+    hoverSync?: SyncedHoverFrame;
   }) => void;
   dispose: () => void;
 }
@@ -915,10 +919,14 @@ export function createRhtLogo3DStage(
 
   // Persistent smoothly damped kinematic & 360° cursor-hold drag state (zero GC per frame)
   const rigState = {
-    yaw: -0.14,
-    pitch: 0.05,
+    yaw: 0,
+    pitch: 0,
     roll: 0,
     floatY: 0,
+    hoverShiftX: 0,
+    hoverShiftY: 0,
+    lastLookYaw: 0,
+    lastLookPitch: 0,
   };
   let orbitState: OrbitDragState = createInitialOrbitDragState();
 
@@ -930,12 +938,7 @@ export function createRhtLogo3DStage(
   };
 
   const beginDrag = () => {
-    orbitState = {
-      ...orbitState,
-      isDragging: true,
-      velYaw: 0,
-      velPitch: 0,
-    };
+    orbitState = beginOrbitDrag(orbitState, rigState.yaw, rigState.pitch);
   };
 
   const dragBy = (deltaPxX: number, deltaPxY: number, dtSec: number) => {
@@ -943,10 +946,7 @@ export function createRhtLogo3DStage(
   };
 
   const endDrag = () => {
-    orbitState = {
-      ...orbitState,
-      isDragging: false,
-    };
+    orbitState = endOrbitDrag(orbitState, rigState.lastLookYaw, rigState.lastLookPitch);
   };
 
   const resetOrientation = () => {
@@ -975,6 +975,7 @@ export function createRhtLogo3DStage(
     centerOffsetX,
     prefersReducedMotion,
     idleSec = 0,
+    hoverSync,
   }) => {
     if (shouldAutoResetOrbit(orbitState, idleSec)) {
       orbitState = resetOrbitStateToDefault(orbitState);
@@ -998,45 +999,59 @@ export function createRhtLogo3DStage(
       currentFloatY: rigState.floatY,
       orbit: orbitState,
       idleSec,
+      hoverSync,
     });
 
     rigState.yaw = pose.yaw;
     rigState.pitch = pose.pitch;
     rigState.roll = pose.roll;
     rigState.floatY = pose.floatY;
+    rigState.lastLookYaw = isFrontRest ? 0 : hoverSync ? hoverSync.logoYawOffset : pointerX * 0.45;
+    rigState.lastLookPitch = isFrontRest ? 0 : hoverSync ? hoverSync.logoPitchOffset : -pointerY * 0.34;
     orbitState = pose.nextOrbit;
 
-    anchorGroup.position.set(pose.anchorX, pose.anchorY + pose.floatY, 0);
+    const shiftDamp = 1 - Math.exp(-8.5 * Math.min(0.05, Math.max(0, dtSec)));
+    rigState.hoverShiftX += (pose.hoverShiftX - rigState.hoverShiftX) * shiftDamp;
+    rigState.hoverShiftY += (pose.hoverShiftY - rigState.hoverShiftY) * shiftDamp;
+
+    const shiftedAnchorX = pose.anchorX + rigState.hoverShiftX;
+    const shiftedAnchorY = pose.anchorY + rigState.hoverShiftY;
+    anchorGroup.position.set(shiftedAnchorX, shiftedAnchorY + pose.floatY, 0);
     anchorGroup.scale.setScalar(pose.scale);
     emblemGroup.rotation.set(pose.pitch, pose.yaw, pose.roll);
 
-    // Subtle parallax orbit of the ambient micro-motes coupled gently to the 360° spin
-    moteField.rotation.y = elapsedSec * (isLumea ? 0.055 : 0.08) + orbitState.spinYaw * 0.22;
-    moteField.rotation.x = orbitState.spinPitch * 0.14;
+    // Subtle parallax orbit of the ambient micro-motes coupled to both 360° spin & normal hover glide
+    const hoverRingYaw = hoverSync && !isFrontRest ? hoverSync.ringTiltYaw : 0;
+    const hoverRingPitch = hoverSync && !isFrontRest ? hoverSync.ringTiltPitch : 0;
+    moteField.rotation.y =
+      elapsedSec * (isLumea ? 0.055 : 0.08) + orbitState.spinYaw * 0.22 + hoverRingYaw * 0.85;
+    moteField.rotation.x = orbitState.spinPitch * 0.14 + hoverRingPitch * 0.65;
 
     if (isLumea) {
-      // Gentle cinematic circling camera drift while active; smoothly recenters dead-straight after 3s idle
+      // Unified stereo camera parallax synchronized with gentle ambient drift
       const camDrift = prefersReducedMotion || isFrontRest ? 0 : orbitState.isDragging ? 0.25 : 1.0;
-      const targetCamX = Math.sin(elapsedSec * 0.22) * 0.62 * camDrift;
-      const targetCamY = Math.cos(elapsedSec * 0.16) * 0.24 * camDrift;
-      const camDamp = 1 - Math.exp(-(isFrontRest ? 5.2 : 3.5) * Math.min(0.05, Math.max(0, dtSec)));
+      const hoverCamX = hoverSync && !isFrontRest ? hoverSync.cameraShiftX : 0;
+      const hoverCamY = hoverSync && !isFrontRest ? hoverSync.cameraShiftY : 0;
+      const targetCamX = Math.sin(elapsedSec * 0.22) * 0.34 * camDrift + hoverCamX;
+      const targetCamY = Math.cos(elapsedSec * 0.16) * 0.14 * camDrift + hoverCamY;
+      const camDamp = 1 - Math.exp(-(isFrontRest ? 5.2 : 6.4) * Math.min(0.05, Math.max(0, dtSec)));
       camera.position.x += (targetCamX - camera.position.x) * camDamp;
       camera.position.y += (targetCamY - camera.position.y) * camDamp;
-      camera.lookAt(pose.anchorX, pose.anchorY, 0);
+      camera.lookAt(pose.anchorX + rigState.hoverShiftX * 0.35, pose.anchorY + rigState.hoverShiftY * 0.35, 0);
 
-      // Slow hypnotic precession & subtle gyroscopic coupling of the twin architectural optical rings
+      // Slow hypnotic precession & synchronized hover gyroscopic coupling of the twin architectural optical rings
       const aspectRatio = Math.max(0.45, viewportWidth / Math.max(1, viewportHeight));
       const ringSpecs = computeLumeaOrbitRingSpecs(aspectRatio);
       for (let i = 0; i < ringShaderMaterials.length; i++) {
         ringShaderMaterials[i].uniforms.uTime.value = elapsedSec;
       }
-      const spinCouplingYaw = Math.sin(orbitState.spinYaw) * 0.075;
-      const spinCouplingPitch = Math.sin(orbitState.spinPitch) * 0.055;
+      const spinCouplingYaw = Math.sin(orbitState.spinYaw) * 0.075 + hoverRingYaw;
+      const spinCouplingPitch = Math.sin(orbitState.spinPitch) * 0.055 + hoverRingPitch;
       if (upperHaloGroup) {
         upperHaloGroup.scale.setScalar(ringSpecs.upper.responsiveScale);
         upperHaloGroup.rotation.x = ringSpecs.upper.rotX + spinCouplingPitch;
         upperHaloGroup.rotation.z =
-          ringSpecs.upper.rotZ + Math.sin(elapsedSec * 0.28) * 0.032 - spinCouplingYaw * 0.45;
+          ringSpecs.upper.rotZ + Math.sin(elapsedSec * 0.28) * 0.032 - spinCouplingYaw * 0.48;
         upperHaloGroup.rotation.y =
           ringSpecs.upper.rotY + Math.sin(elapsedSec * 0.2) * 0.046 + spinCouplingYaw;
         upperHaloGroup.position.y = ringSpecs.upper.baseY + Math.sin(elapsedSec * 0.52) * 0.028;
@@ -1046,7 +1061,7 @@ export function createRhtLogo3DStage(
         lowerHaloGroup.scale.setScalar(ringSpecs.lower.responsiveScale);
         lowerHaloGroup.rotation.x = ringSpecs.lower.rotX - spinCouplingPitch;
         lowerHaloGroup.rotation.z =
-          ringSpecs.lower.rotZ + Math.cos(elapsedSec * 0.25) * 0.03 + spinCouplingYaw * 0.45;
+          ringSpecs.lower.rotZ + Math.cos(elapsedSec * 0.25) * 0.03 + spinCouplingYaw * 0.48;
         lowerHaloGroup.rotation.y =
           ringSpecs.lower.rotY - Math.cos(elapsedSec * 0.18) * 0.046 - spinCouplingYaw;
         lowerHaloGroup.position.y = ringSpecs.lower.baseY + Math.cos(elapsedSec * 0.49) * 0.028;
@@ -1054,11 +1069,14 @@ export function createRhtLogo3DStage(
       }
     }
 
-    // Gentle specular studio light sweep so facets shimmer naturally even at rest
+    // Dynamic cursor-synced specular studio light sweep so facets gleam smoothly on hover
+    const lightHoverX = hoverSync && !isFrontRest ? hoverSync.portraitParallaxX * 0.85 : 0;
     if (!prefersReducedMotion) {
       if (isLumea) {
-        warmAccentLight.position.x = pose.anchorX + 1.9 + Math.sin(elapsedSec * 0.45) * 0.65;
-        cobaltAccentLight.position.x = pose.anchorX - 2.0 - Math.cos(elapsedSec * 0.42) * 0.65;
+        warmAccentLight.position.x =
+          pose.anchorX + 1.9 + Math.sin(elapsedSec * 0.45) * 0.55 + lightHoverX;
+        cobaltAccentLight.position.x =
+          pose.anchorX - 2.0 - Math.cos(elapsedSec * 0.42) * 0.55 - lightHoverX * 0.7;
       } else {
         warmAccentLight.position.x = pose.anchorX + 2.4 + Math.sin(elapsedSec * 0.65) * 0.55;
         cobaltAccentLight.position.x = pose.anchorX - 2.6 + Math.cos(elapsedSec * 0.55) * 0.55;

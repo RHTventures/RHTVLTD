@@ -5,12 +5,14 @@ import {
   ORBIT_IDLE_RESET_SEC,
   RHT_MONOGRAM_CONTOURS,
   applyOrbitDragDelta,
+  beginOrbitDrag,
   buildFacetedHexShieldMeshData,
   buildOuterVChevronMeshData,
   computeContourBounds,
   computeLumeaOrbitRingSpecs,
   computeRhtLogoPose,
   createInitialOrbitDragState,
+  endOrbitDrag,
   hexToLinearRgb,
   projectOrbitRingVerticalBounds,
   resetOrbitStateToDefault,
@@ -270,3 +272,280 @@ test('twin counter-tilted architectural orbit rings frame the 3D RHT logo cleanl
   const mobile = computeLumeaOrbitRingSpecs(390 / 844);
   assert.ok(mobile.upper.responsiveScale < desktop.upper.responsiveScale);
 });
+
+test('grabbing anywhere while looking at the cursor produces zero jump on grab and zero jump on release', () => {
+  let orbit = createInitialOrbitDragState();
+  const hoverSync = {
+    logoYawOffset: 0.48,
+    logoPitchOffset: -0.31,
+    logoRollOffset: -0.05,
+    logoShiftX: 0.14,
+    logoShiftY: 0.08,
+  };
+
+  // Settle into active cursor look-at at top-right corner
+  let pose = computeRhtLogoPose({
+    elapsedSec: 1.0,
+    dtSec: 0.016,
+    pointerX: 0.85,
+    pointerY: 0.75,
+    viewportWidth: 1440,
+    viewportHeight: 900,
+    centerOffsetX: 0,
+    prefersReducedMotion: false,
+    currentYaw: 0,
+    currentPitch: 0,
+    currentRoll: 0,
+    currentFloatY: 0,
+    orbit,
+    hoverSync,
+  });
+
+  for (let i = 0; i < 50; i++) {
+    pose = computeRhtLogoPose({
+      elapsedSec: 1.0 + i * 0.016,
+      dtSec: 0.016,
+      pointerX: 0.85,
+      pointerY: 0.75,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      centerOffsetX: 0,
+      prefersReducedMotion: false,
+      currentYaw: pose.yaw,
+      currentPitch: pose.pitch,
+      currentRoll: pose.roll,
+      currentFloatY: pose.floatY,
+      orbit: pose.nextOrbit,
+      hoverSync,
+    });
+  }
+  assert.ok(pose.yaw > 0.44, `expected active right look-at before grab, got ${pose.yaw}`);
+  assert.ok(pose.pitch < -0.28, `expected active upward look-at before grab, got ${pose.pitch}`);
+
+  // 1. Grab at current pose with zero pointer delta -> ZERO jump!
+  const beforeGrabYaw = pose.yaw;
+  const beforeGrabPitch = pose.pitch;
+  orbit = beginOrbitDrag(pose.nextOrbit, beforeGrabYaw, beforeGrabPitch);
+
+  const grabFrame = computeRhtLogoPose({
+    elapsedSec: 2.0,
+    dtSec: 0.016,
+    pointerX: 0.85,
+    pointerY: 0.75,
+    viewportWidth: 1440,
+    viewportHeight: 900,
+    centerOffsetX: 0,
+    prefersReducedMotion: false,
+    currentYaw: beforeGrabYaw,
+    currentPitch: beforeGrabPitch,
+    currentRoll: pose.roll,
+    currentFloatY: pose.floatY,
+    orbit,
+    hoverSync,
+  });
+
+  assert.ok(
+    Math.abs(grabFrame.yaw - beforeGrabYaw) < 1e-6,
+    `yaw jumped on grab: ${beforeGrabYaw} -> ${grabFrame.yaw}`
+  );
+  assert.ok(
+    Math.abs(grabFrame.pitch - beforeGrabPitch) < 1e-6,
+    `pitch jumped on grab: ${beforeGrabPitch} -> ${grabFrame.pitch}`
+  );
+
+  // 2. Release immediately without dragging -> ZERO jump and ZERO double-counting!
+  const releasedOrbit = endOrbitDrag(grabFrame.nextOrbit, hoverSync.logoYawOffset, hoverSync.logoPitchOffset);
+  assert.ok(Math.abs(releasedOrbit.spinYaw) < 0.02, `expected spinYaw near 0 after click-release, got ${releasedOrbit.spinYaw}`);
+
+  const releaseFrame = computeRhtLogoPose({
+    elapsedSec: 2.016,
+    dtSec: 0.016,
+    pointerX: 0.85,
+    pointerY: 0.75,
+    viewportWidth: 1440,
+    viewportHeight: 900,
+    centerOffsetX: 0,
+    prefersReducedMotion: false,
+    currentYaw: grabFrame.yaw,
+    currentPitch: grabFrame.pitch,
+    currentRoll: grabFrame.roll,
+    currentFloatY: grabFrame.floatY,
+    orbit: releasedOrbit,
+    hoverSync,
+  });
+
+  assert.ok(
+    Math.abs(releaseFrame.yaw - grabFrame.yaw) < 0.002,
+    `yaw jumped on release: ${grabFrame.yaw} -> ${releaseFrame.yaw}`
+  );
+  assert.ok(
+    Math.abs(releaseFrame.pitch - grabFrame.pitch) < 0.002,
+    `pitch jumped on release: ${grabFrame.pitch} -> ${releaseFrame.pitch}`
+  );
+});
+
+test('after swiping and releasing, logo immediately looks at cursor, resets when idle, and tracks cursor again on movement', () => {
+  const hoverRight = {
+    logoYawOffset: 0.44,
+    logoPitchOffset: -0.24,
+    logoRollOffset: -0.04,
+    logoShiftX: 0.12,
+    logoShiftY: 0.06,
+  };
+
+  // 1. Grab and swipe logo sideways (~+100° yaw, +22° pitch)
+  let orbit = beginOrbitDrag(createInitialOrbitDragState(), 0, 0);
+  let pose = computeRhtLogoPose({
+    elapsedSec: 1.0,
+    dtSec: 0.016,
+    pointerX: 0.75,
+    pointerY: 0.55,
+    viewportWidth: 1440,
+    viewportHeight: 900,
+    centerOffsetX: 0,
+    prefersReducedMotion: false,
+    currentYaw: 0,
+    currentPitch: 0,
+    currentRoll: 0,
+    currentFloatY: 0,
+    orbit,
+    hoverSync: hoverRight,
+  });
+
+  for (let i = 0; i < 12; i++) {
+    orbit = applyOrbitDragDelta(pose.nextOrbit, 15, 5, 0.016);
+    pose = computeRhtLogoPose({
+      elapsedSec: 1.0 + i * 0.016,
+      dtSec: 0.016,
+      pointerX: 0.75,
+      pointerY: 0.55,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      centerOffsetX: 0,
+      prefersReducedMotion: false,
+      currentYaw: pose.yaw,
+      currentPitch: pose.pitch,
+      currentRoll: pose.roll,
+      currentFloatY: pose.floatY,
+      orbit,
+      hoverSync: hoverRight,
+    });
+  }
+  assert.ok(pose.yaw > 1.0, `expected swiped yaw > 1.0 rad before release, got ${pose.yaw}`);
+
+  // 2. Release after swipe -> zero single-frame jump, and within ~0.55s immediately looks at cursor!
+  const beforeReleaseYaw = pose.yaw;
+  const releasedOrbit = endOrbitDrag(pose.nextOrbit, hoverRight.logoYawOffset, hoverRight.logoPitchOffset);
+  assert.equal(releasedOrbit.targetSpinYaw, 0);
+  assert.equal(releasedOrbit.targetSpinPitch, 0);
+  assert.equal(releasedOrbit.velYaw, 0);
+
+  let releasePose = computeRhtLogoPose({
+    elapsedSec: 1.3,
+    dtSec: 0.016,
+    pointerX: 0.75,
+    pointerY: 0.55,
+    viewportWidth: 1440,
+    viewportHeight: 900,
+    centerOffsetX: 0,
+    prefersReducedMotion: false,
+    currentYaw: beforeReleaseYaw,
+    currentPitch: pose.pitch,
+    currentRoll: pose.roll,
+    currentFloatY: pose.floatY,
+    orbit: releasedOrbit,
+    idleSec: 0.016,
+    hoverSync: hoverRight,
+  });
+
+  for (let f = 0; f < 45; f++) {
+    releasePose = computeRhtLogoPose({
+      elapsedSec: 1.3 + f * 0.016,
+      dtSec: 0.016,
+      pointerX: 0.75,
+      pointerY: 0.55,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      centerOffsetX: 0,
+      prefersReducedMotion: false,
+      currentYaw: releasePose.yaw,
+      currentPitch: releasePose.pitch,
+      currentRoll: releasePose.roll,
+      currentFloatY: releasePose.floatY,
+      orbit: releasePose.nextOrbit,
+      idleSec: 0.016 * (f + 2),
+      hoverSync: hoverRight,
+    });
+  }
+
+  assert.ok(
+    Math.abs(releasePose.yaw - hoverRight.logoYawOffset) < 0.03,
+    `expected logo to immediately look at cursor yaw (${hoverRight.logoYawOffset}), got ${releasePose.yaw}`
+  );
+  assert.ok(
+    Math.abs(releasePose.pitch - hoverRight.logoPitchOffset) < 0.03,
+    `expected logo to immediately look at cursor pitch (${hoverRight.logoPitchOffset}), got ${releasePose.pitch}`
+  );
+
+  // 3. No mouse movement -> reaches idle reset (>= 3.0s) and straightens cleanly to (0, 0)
+  let idlePose = releasePose;
+  for (let f = 0; f < 100; f++) {
+    idlePose = computeRhtLogoPose({
+      elapsedSec: 4.5 + f * 0.016,
+      dtSec: 0.016,
+      pointerX: 0,
+      pointerY: 0,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      centerOffsetX: 0,
+      prefersReducedMotion: false,
+      currentYaw: idlePose.yaw,
+      currentPitch: idlePose.pitch,
+      currentRoll: idlePose.roll,
+      currentFloatY: idlePose.floatY,
+      orbit: idlePose.nextOrbit,
+      idleSec: 3.1 + f * 0.016,
+      hoverSync: hoverRight,
+    });
+  }
+  assert.ok(Math.abs(idlePose.yaw) < 0.01, `expected idle reset yaw near 0, got ${idlePose.yaw}`);
+  assert.ok(Math.abs(idlePose.pitch) < 0.01, `expected idle reset pitch near 0, got ${idlePose.pitch}`);
+
+  // 4. Cursor moves again to top-left -> wakes up and looks right at the new cursor position
+  const hoverLeft = {
+    logoYawOffset: -0.46,
+    logoPitchOffset: -0.28,
+    logoRollOffset: 0.05,
+    logoShiftX: -0.13,
+    logoShiftY: 0.07,
+  };
+  let resumePose = idlePose;
+  for (let f = 0; f < 45; f++) {
+    resumePose = computeRhtLogoPose({
+      elapsedSec: 6.2 + f * 0.016,
+      dtSec: 0.016,
+      pointerX: -0.8,
+      pointerY: 0.65,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      centerOffsetX: 0,
+      prefersReducedMotion: false,
+      currentYaw: resumePose.yaw,
+      currentPitch: resumePose.pitch,
+      currentRoll: resumePose.roll,
+      currentFloatY: resumePose.floatY,
+      orbit: resumePose.nextOrbit,
+      idleSec: 0.016,
+      hoverSync: hoverLeft,
+    });
+  }
+  assert.ok(
+    Math.abs(resumePose.yaw - hoverLeft.logoYawOffset) < 0.02,
+    `expected logo to resume looking at moved cursor yaw (${hoverLeft.logoYawOffset}), got ${resumePose.yaw}`
+  );
+  assert.ok(
+    Math.abs(resumePose.pitch - hoverLeft.logoPitchOffset) < 0.02,
+    `expected logo to resume looking at moved cursor pitch (${hoverLeft.logoPitchOffset}), got ${resumePose.pitch}`
+  );
+});
+

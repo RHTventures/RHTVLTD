@@ -5,7 +5,7 @@ interface BioMarqueeProps {
   coreValues?: CoreValueItem[];
 }
 
-const MARQUEE_TITLES = [
+export const MARQUEE_TITLES = [
   'Marketing Intelligence',
   'Business Development',
   'Digital Marketing Specialist',
@@ -13,74 +13,45 @@ const MARQUEE_TITLES = [
   'Data Analytics',
   'Accounting Processor',
   'Agentic Business Marketing Dreamer',
-];
+] as const;
 
 export const BioMarquee: React.FC<BioMarqueeProps> = () => {
-  const halfTrack = MARQUEE_TITLES;
-
   return (
     <div
       className="bio-marquee-wrap bio-marquee-bridged"
       aria-label="Founder domains ticker"
-      style={{
-        position: 'relative',
-        width: '100%',
-        overflow: 'hidden',
-        paddingTop: 'calc(1.55 * var(--u))',
-        paddingBottom: 'calc(1.45 * var(--u))',
-      }}
+      data-testid="bio-domains-marquee"
     >
-      {/* Ambient chromatic continuation dissolving seamlessly down from the hero bridge */}
+      {/* Subtle Arctic Harbor atmospheric glow & specular horizon hairlines */}
       <div className="bio-marquee-chroma-veil" aria-hidden="true" />
+      <div className="bio-marquee-horizon-top" aria-hidden="true" />
 
-      <div className="bio-marquee-track" style={{ position: 'relative', zIndex: 2 }}>
-        {[0, 1].map((dupIdx) => (
-          <div
-            key={dupIdx}
-            aria-hidden={dupIdx === 1}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexShrink: 0,
-            }}
-          >
-            {halfTrack.map((title, idx) => (
-              <div
-                key={`${dupIdx}-${idx}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 'calc(2.25 * var(--u))',
-                  paddingRight: 'calc(2.25 * var(--u))',
-                }}
-              >
-                <span
-                  className="bio-display"
-                  style={{
-                    fontSize: 'calc(2.4 * var(--u))',
-                    lineHeight: 1,
-                    letterSpacing: '0.01em',
-                    color: 'var(--foreground)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {title}
-                </span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: 'calc(0.55 * var(--u))',
-                    height: 'calc(0.55 * var(--u))',
-                    backgroundColor: 'var(--accent)',
-                    transform: 'rotate(45deg)',
-                    display: 'inline-block',
-                    flexShrink: 0,
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
+      <div className="bio-marquee-viewport">
+        <div className="bio-marquee-track">
+          {[0, 1].map((dupIdx) => (
+            <div
+              key={dupIdx}
+              aria-hidden={dupIdx === 1}
+              className="bio-marquee-group"
+            >
+              {MARQUEE_TITLES.map((title, idx) => (
+                <div key={`${dupIdx}-${idx}`} className="bio-marquee-item">
+                  <span className="bio-display bio-marquee-label">{title}</span>
+                  <svg
+                    viewBox="0 0 20 20"
+                    className="bio-marquee-star"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M10 1.5 L11.75 8.25 L18.5 10 L11.75 11.75 L10 18.5 L8.25 11.75 L1.5 10 L8.25 8.25 Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

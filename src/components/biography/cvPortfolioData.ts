@@ -8,7 +8,7 @@ export const CV_PDF_DEFAULT_FILENAME = 'MD_Rahat_Iqbal_CV.pdf';
  * 01 Profile -> 02 Experience -> 03 Ventures -> 04 Projects -> 05 Resume -> 06 Contact
  */
 export const BIO_NAV_SECTION_SERIAL = [
-  { index: '01', id: 'story', navLabel: 'Profile' },
+  { index: '01', id: 'story', navLabel: 'Executive Summary' },
   { index: '02', id: 'experience', navLabel: 'Experience' },
   { index: '03', id: 'ventures', navLabel: 'Ventures' },
   { index: '04', id: 'campaigns', navLabel: 'Projects' },
@@ -103,6 +103,20 @@ export interface CvReferenceItem {
   role: string;
   organization: string;
   phone: string;
+}
+
+export interface CvValueHighlight {
+  metric: string;
+  label: string;
+  context: string;
+}
+
+export interface CvTeamValuePillar {
+  id: string;
+  category: string;
+  title: string;
+  summary: string;
+  proof: string;
 }
 
 export const CV_PROFILE = {
@@ -320,8 +334,8 @@ export const CV_CORE_SKILLS: readonly CvSkillGroup[] = [
   {
     index: '01',
     title: 'Financial & Business Intelligence',
-    shortTitle: 'Business Intelligence',
-    focus: 'Analytical rigor & capital clarity',
+    shortTitle: 'Financial & BI',
+    focus: 'Quantitative analysis & financial discipline',
     items: [
       'Planning & Allocation',
       'Business Logic Understanding',
@@ -332,8 +346,8 @@ export const CV_CORE_SKILLS: readonly CvSkillGroup[] = [
   {
     index: '02',
     title: 'Digital Go-to-Market & Acquisition',
-    shortTitle: 'Paid Acquisition',
-    focus: 'ROI-disciplined demand capture',
+    shortTitle: 'Digital GTM',
+    focus: 'Performance strategy & conversion testing',
     items: [
       'Multi-Channel Paid Strategy (Meta & Google)',
       'Campaign Budget & Bid Optimization',
@@ -345,8 +359,8 @@ export const CV_CORE_SKILLS: readonly CvSkillGroup[] = [
   {
     index: '03',
     title: 'Systems, AI & Continuous Learning',
-    shortTitle: 'Systems & AI Ops',
-    focus: 'Modern operational leverage',
+    shortTitle: 'Systems & AI',
+    focus: 'AI-assisted workflows & agile execution',
     items: [
       'AI Workflow Integration & Prompt Engineering',
       'Process Automation & Standardization',
@@ -357,20 +371,20 @@ export const CV_CORE_SKILLS: readonly CvSkillGroup[] = [
   {
     index: '04',
     title: 'Content Systems & Brand Positioning',
-    shortTitle: 'Content Systems',
-    focus: 'Structured multi-platform authority',
+    shortTitle: 'Content & Brand',
+    focus: 'Publishing workflows & brand strategy',
     items: [
-      'Long & Short-Form Video Publishing Workflows',
-      'Editorial Governance & QA',
-      'Bilingual Copywriting (Bangla / English)',
+      'Structured Publishing Workflows (Long & Short-Form Video Systems)',
+      'Editorial Governance',
+      'Bilingual Copywriting (Bangla/English)',
       'Brand Strategy',
     ],
   },
   {
     index: '05',
     title: 'Commercial Strategy & Stakeholders',
-    shortTitle: 'Commercial Strategy',
-    focus: 'Client acquisition & executive alignment',
+    shortTitle: 'Commercial',
+    focus: 'Stakeholder alignment & business development',
     items: [
       'Go-to-Market Planning',
       'Cross-Departmental Collaboration',
@@ -581,6 +595,64 @@ export const CV_REFERENCES: readonly CvReferenceItem[] = [
     role: 'Co-Ordinator',
     organization: 'Southeast University',
     phone: '+880 1622 341 278',
+  },
+] as const;
+
+export const CV_VALUE_HIGHLIGHTS: readonly CvValueHighlight[] = [
+  {
+    metric: 'Up to 40%',
+    label: 'Sales Target Outperformance',
+    context: 'Consultative B2C execution',
+  },
+  {
+    metric: '4 Channels',
+    label: 'Multi-Platform Scale',
+    context: 'YouTube · Facebook · LinkedIn · TikTok',
+  },
+  {
+    metric: '5 Roles',
+    label: 'Cross-Functional Agility',
+    context: 'EdTech · BI · Agency BD · Retail',
+  },
+  {
+    metric: '5 Years',
+    label: 'Training & Communication',
+    context: 'IELTS · Accounting · Marketing',
+  },
+] as const;
+
+export const CV_TEAM_VALUE_PILLARS: readonly CvTeamValuePillar[] = [
+  {
+    id: 'commercial-discipline',
+    category: 'Commercial Discipline',
+    title: 'Measurable Growth Focus',
+    summary:
+      'Turns constrained budgets and raw campaign metrics into targeted acquisition playbooks, disciplined A/B tests, and accountable revenue outcomes.',
+    proof: 'Backed by +40% sales target attainment & SME Meta Ads execution',
+  },
+  {
+    id: 'team-agility',
+    category: 'Team Agility',
+    title: 'Fast Ramp-Up Across Business Units',
+    summary:
+      'Adapts rapidly across business intelligence, digital marketing, and client development to collaborate seamlessly from day one.',
+    proof: 'Proven across EdTech, BI analytics, agency BD & consultative sales',
+  },
+  {
+    id: 'operational-rigor',
+    category: 'Operational Rigor',
+    title: 'Structured Workflows & AI Efficiency',
+    summary:
+      'Builds repeatable publishing standards, clean asset taxonomies, and AI-assisted routines that elevate team output and consistency.',
+    proof: 'Standardized 4-channel educational publishing & post-publish QA',
+  },
+  {
+    id: 'executive-clarity',
+    category: 'Executive Clarity',
+    title: 'Analytical & Bilingual Communication',
+    summary:
+      'Pairs a formal accounting foundation with trainer-level English and native Bangla fluency for crisp reporting and stakeholder alignment.',
+    proof: 'BBA Accounting · 4.92/5 HSC · 5 years of academic & IELTS instruction',
   },
 ] as const;
 

@@ -6,6 +6,11 @@ import {
   type RhtLogo3DStage,
 } from '../hero-3d/rhtLogo3DStage';
 import { ORBIT_IDLE_RESET_SEC } from '../hero-3d/rhtLogoGeometry';
+import {
+  buildPortraitDepthBuffer,
+  createInitialHoverSpringState,
+  stepSyncedHoverRig,
+} from '../hero-3d/portraitDepthField';
 
 export interface NeuralFlashProps {
   /** Playback rate of the storm. Default: 0.6 */
@@ -54,6 +59,12 @@ export interface NeuralFlashProps {
   showRhtLogo3D?: boolean;
   /** Visual atmosphere preset behind the 3D centerpiece. Default: "neural" */
   atmosphere?: RhtAtmosphereMode;
+  /** Optional low-opacity background portrait image rendered with 2.5D WebGL depth parallax */
+  backgroundPortraitUrl?: string;
+  /** Effective opacity of the depth-mapped background portrait (0..1). Default: 0.19 */
+  backgroundPortraitOpacity?: number;
+  /** 3D depth parallax displacement strength for the background portrait. Default: 0.042 */
+  backgroundPortraitDepth?: number;
   /** Extra classes for the root element. */
   className?: string;
   /** Content layered above the effect. */
@@ -394,6 +405,15 @@ const MIDNIGHT_FERN_FRAGMENT_SHADER = /* glsl */ `
   uniform float uBgAlpha;
   uniform float uOpacity;
   uniform float uCursorStrength;
+  uniform sampler2D uPortraitMap;
+  uniform sampler2D uPortraitDepthMap;
+  uniform float uPortraitLoaded;
+  uniform float uPortraitAspect;
+  uniform float uPortraitOpacity;
+  uniform float uPortraitDepth;
+  uniform vec2 uParallax;
+  uniform vec3 uLogoTilt;
+  uniform float uVelEnergy;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(234.34, 435.345));
@@ -448,9 +468,82 @@ const MIDNIGHT_FERN_FRAGMENT_SHADER = /* glsl */ `
     float baseGrad = smoothstep(-1.15, 1.05, p.y * 0.52 - p.x * 0.24);
     vec3 voidBase = mix(uBgColor, mix(obsidianFern, midnightPine * 0.62, baseGrad), 0.82);
 
-    // Diagonal upper-left botanical sunlight shaft through forest mist (echoing reference lighting)
-    vec2 beamOrigin = vec2(-0.72 * aspect * 0.55 + uPointer.x * 0.07 * uCursorStrength, 1.44);
-    vec2 beamDir = normalize(vec2(0.42, -0.907));
+    // --- Static Zoomed Low-Opacity Hero Portrait (Positioned Upper-Right, Completely Still) ---
+    if (uPortraitLoaded > 0.001 && uPortraitOpacity > 0.001) {
+      float texAspect = max(0.5, uPortraitAspect);
+      float wideFactor = smoothstep(0.72, 1.22, aspect);
+
+      // Anchor founder's face precisely at the directed upper-right open sanctuary on desktop
+      // (and smoothly recentered above the 3D logo on narrow mobile viewports)
+      vec2 faceScreenTarget = vec2(mix(0.54, 0.815, wideFactor), mix(0.75, 0.745, wideFactor));
+      vec2 faceTexAnchor = vec2(0.562, 0.785);
+
+      // Tasteful static zoomed framing (~1.28x on desktop)
+      float portraitZoom = mix(1.16, 1.28, wideFactor);
+
+      // Aspect-corrected static cover mapping into texture UV space around the founder's face
+      vec2 coverDelta = (vUv - faceScreenTarget) / portraitZoom;
+      if (aspect > texAspect) {
+        coverDelta.y *= texAspect / aspect;
+      } else {
+        coverDelta.x *= aspect / texAspect;
+      }
+      vec2 coverUv = faceTexAnchor + coverDelta;
+      vec2 sampleUv = clamp(coverUv, 0.003, 0.997);
+      float depthEst = texture2D(uPortraitDepthMap, sampleUv).r;
+
+      // Smooth border feathering so zoomed edges melt seamlessly into Obsidian Fern
+      float edgeFade =
+        smoothstep(0.015, 0.16, coverUv.x) *
+        smoothstep(0.985, 0.88, coverUv.x) *
+        smoothstep(0.015, 0.12, coverUv.y) *
+        smoothstep(0.992, 0.92, coverUv.y);
+
+      vec3 portraitRaw = texture2D(uPortraitMap, sampleUv).rgb;
+
+      // Subtle static optical background softness for far wall while keeping founder crisp
+      float bgBlurWeight = smoothstep(0.52, 0.14, depthEst) * 0.44;
+      if (bgBlurWeight > 0.01) {
+        vec2 texel = vec2(0.0038, 0.0038 * texAspect);
+        vec3 softSample = (
+          texture2D(uPortraitMap, clamp(sampleUv + vec2(texel.x, texel.y), 0.003, 0.997)).rgb +
+          texture2D(uPortraitMap, clamp(sampleUv + vec2(-texel.x, texel.y), 0.003, 0.997)).rgb +
+          texture2D(uPortraitMap, clamp(sampleUv + vec2(texel.x, -texel.y), 0.003, 0.997)).rgb +
+          texture2D(uPortraitMap, clamp(sampleUv + vec2(-texel.x, -texel.y), 0.003, 0.997)).rgb
+        ) * 0.25;
+        portraitRaw = mix(portraitRaw, softSample, bgBlurWeight);
+      }
+
+      // Harmonious Midnight Fern darkroom editorial grading (retains natural subject clarity)
+      float luma = dot(portraitRaw, vec3(0.299, 0.587, 0.114));
+      float sculptedLuma = smoothstep(0.04, 0.94, luma);
+      vec3 fernDuotone = mix(
+        mix(obsidianFern, deepFern, smoothstep(0.0, 0.48, sculptedLuma)),
+        mix(canopySage, morningDew, smoothstep(0.45, 1.0, sculptedLuma)),
+        smoothstep(0.32, 0.88, sculptedLuma)
+      );
+      vec3 gradedPortrait = mix(fernDuotone, portraitRaw * vec3(0.86, 0.98, 0.94), 0.34);
+
+      // Soft static architectural vignette centered on the founder while keeping left typography pristine
+      vec2 subjectFocusCenter = vec2(mix(0.54, 0.78, wideFactor), 0.56);
+      float radialMask = smoothstep(1.12, 0.16, length(vec2((vUv.x - subjectFocusCenter.x) * 1.32, (vUv.y - subjectFocusCenter.y) * 1.12)));
+      float topLeftGuard = smoothstep(0.26, 0.76, length(vec2((vUv.x - 0.16) * 1.35, (vUv.y - 0.84) * 1.25)));
+      float subjectBoost = mix(0.36, 1.28, smoothstep(0.28, 0.86, depthEst));
+
+      float effectiveAlpha =
+        uPortraitOpacity *
+        uPortraitLoaded *
+        edgeFade *
+        mix(0.12, 1.0, radialMask) *
+        mix(0.38, 1.0, topLeftGuard) *
+        subjectBoost;
+
+      voidBase = mix(voidBase, gradedPortrait, clamp(effectiveAlpha, 0.0, 0.34));
+    }
+
+    // Diagonal upper-left botanical sunlight shaft through forest mist (synchronized with hover parallax)
+    vec2 beamOrigin = vec2(-0.72 * aspect * 0.55 + uParallax.x * 0.14 * uCursorStrength, 1.44 + uParallax.y * 0.05);
+    vec2 beamDir = normalize(vec2(0.42 - uParallax.x * 0.045, -0.907));
     vec2 rel = p - beamOrigin;
     float along = dot(rel, beamDir);
     float across = dot(rel, vec2(-beamDir.y, beamDir.x));
@@ -462,27 +555,28 @@ const MIDNIGHT_FERN_FRAGMENT_SHADER = /* glsl */ `
     float verticalFade = smoothstep(-0.12, 0.42, along) * smoothstep(3.35, 0.80, along);
 
     // Slow layered forest mist drifting quietly across the diagonal light
-    float mistA = fbmMist(vec2(across * 1.85 + t * 0.14, along * 1.25 - t * 0.22));
-    float mistB = fbmMist(vec2(p.x * 1.55 - t * 0.12, p.y * 1.45 - t * 0.18) + vec2(3.8, -2.6));
+    float mistA = fbmMist(vec2(across * 1.85 + t * 0.14 - uParallax.x * 0.12, along * 1.25 - t * 0.22));
+    float mistB = fbmMist(vec2(p.x * 1.55 - t * 0.12 + uParallax.x * 0.09, p.y * 1.45 - t * 0.18 + uParallax.y * 0.06) + vec2(3.8, -2.6));
     float rayStriations = 0.76 + 0.24 * sin(across * 6.8 + mistA * 3.6);
     float mistDensity = mix(0.58, 1.24, mistA * 0.62 + mistB * 0.38);
 
     float beamVolume = (shaftCore * 0.58 + shaftWide * 0.42) * verticalFade * mistDensity * rayStriations;
 
     // Luminous canopy sanctuary halo behind the centered 3D RHT emblem for sculptural separation
-    float centerHalo = exp(-dot(p * vec2(0.82, 0.98), p * vec2(0.82, 0.98)) * 1.38);
+    vec2 haloCenter = p - vec2(uParallax.x * 0.09, uParallax.y * 0.055);
+    float centerHalo = exp(-dot(haloCenter * vec2(0.82, 0.98), haloCenter * vec2(0.82, 0.98)) * 1.38);
     float centerMist = centerHalo * (0.72 + 0.28 * mistB);
-    float tightCoreGlow = exp(-dot(p * vec2(1.15, 1.15), p * vec2(1.15, 1.15)) * 2.15);
+    float tightCoreGlow = exp(-dot(haloCenter * vec2(1.15, 1.15), haloCenter * vec2(1.15, 1.15)) * 2.15);
 
     // Subtle counter-tilted eucalyptus atmospheric bands echoing the twin 3D orbital rings
-    vec2 upperArc = (p - vec2(-0.08, 0.46)) * vec2(0.50, 1.82);
-    vec2 lowerArc = (p - vec2(0.08, -0.48)) * vec2(0.54, 1.88);
+    vec2 upperArc = (haloCenter - vec2(-0.08, 0.46)) * vec2(0.50, 1.82);
+    vec2 lowerArc = (haloCenter - vec2(0.08, -0.48)) * vec2(0.54, 1.88);
     float upperGlow = exp(-dot(upperArc, upperArc) * 1.50) * (0.58 + 0.42 * mistA);
     float lowerGlow = exp(-dot(lowerArc, lowerArc) * 1.60) * (0.58 + 0.42 * mistB);
 
     // Gentle cursor-reactive morning dew whisper in the mist
-    vec2 cursorPos = vec2(uPointer.x * aspect, uPointer.y);
-    float cursorGlow = exp(-dot(uv - cursorPos, uv - cursorPos) * 4.8) * 0.052 * uCursorStrength;
+    vec2 cursorPos = vec2(uParallax.x * aspect, uParallax.y);
+    float cursorGlow = exp(-dot(uv - cursorPos, uv - cursorPos) * 4.6) * (0.055 + 0.025 * uVelEnergy) * uCursorStrength;
 
     vec3 atmos =
       mix(canopySage, morningDew, 0.42) * beamVolume * 0.36 +
@@ -540,6 +634,9 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
   centerOffsetX = 0,
   showRhtLogo3D = false,
   atmosphere = 'neural',
+  backgroundPortraitUrl,
+  backgroundPortraitOpacity = 0.19,
+  backgroundPortraitDepth = 0.042,
   className = '',
   children,
 }) => {
@@ -572,6 +669,9 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
     centerOffsetX,
     showRhtLogo3D,
     atmosphere,
+    backgroundPortraitUrl,
+    backgroundPortraitOpacity,
+    backgroundPortraitDepth,
   });
 
   propsRef.current = {
@@ -598,6 +698,9 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
     centerOffsetX,
     showRhtLogo3D,
     atmosphere,
+    backgroundPortraitUrl,
+    backgroundPortraitOpacity,
+    backgroundPortraitDepth,
   };
 
   useEffect(() => {
@@ -646,6 +749,29 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
     const isTransparentBg = propsRef.current.backgroundColor === 'transparent';
     const bgColor = new THREE.Color(isTransparentBg ? '#000000' : propsRef.current.backgroundColor);
 
+    // 1x1 dark placeholder & synthesized 160x90 linear depth-map texture for 2.5D POM portrait parallax
+    const placeholderTex = new THREE.DataTexture(new Uint8Array([10, 20, 18, 255]), 1, 1, THREE.RGBAFormat);
+    placeholderTex.needsUpdate = true;
+
+    const depthW = 160;
+    const depthH = 90;
+    const depthTex = new THREE.DataTexture(
+      buildPortraitDepthBuffer(depthW, depthH),
+      depthW,
+      depthH,
+      THREE.RGBAFormat
+    );
+    depthTex.minFilter = THREE.LinearFilter;
+    depthTex.magFilter = THREE.LinearFilter;
+    depthTex.wrapS = THREE.ClampToEdgeWrapping;
+    depthTex.wrapT = THREE.ClampToEdgeWrapping;
+    depthTex.generateMipmaps = false;
+    depthTex.needsUpdate = true;
+
+    let loadedPortraitTex: THREE.Texture | null = null;
+    let portraitReadyFlag = false;
+    let portraitFadeCurrent = 0;
+
     const uniforms = {
       uTime: { value: 2.4 },
       uResolution: { value: new THREE.Vector2(currentWidth * pixelRatio, currentHeight * pixelRatio) },
@@ -668,7 +794,51 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
       uBgAlpha: { value: isTransparentBg ? 0.0 : 1.0 },
       uOpacity: { value: propsRef.current.opacity },
       uCursorStrength: { value: propsRef.current.cursorInteraction ? propsRef.current.cursorStrength : 0.0 },
+      uPortraitMap: { value: placeholderTex as THREE.Texture },
+      uPortraitDepthMap: { value: depthTex },
+      uPortraitLoaded: { value: 0.0 },
+      uPortraitAspect: { value: 16 / 9 },
+      uPortraitOpacity: { value: propsRef.current.backgroundPortraitOpacity },
+      uPortraitDepth: { value: propsRef.current.backgroundPortraitDepth },
+      uParallax: { value: new THREE.Vector2(0, 0) },
+      uLogoTilt: { value: new THREE.Vector3(0, 0, 0) },
+      uVelEnergy: { value: 0.0 },
     };
+
+    const portraitUrl = propsRef.current.backgroundPortraitUrl;
+    if (portraitUrl && propsRef.current.atmosphere === 'midnight-fern') {
+      const loader = new THREE.TextureLoader();
+      loader.load(
+        portraitUrl,
+        (tex) => {
+          if (disposed) {
+            tex.dispose();
+            return;
+          }
+          // Shader operates directly in sRGB space matching the Midnight Fern palette
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.wrapS = THREE.ClampToEdgeWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+          tex.generateMipmaps = false;
+          tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          tex.needsUpdate = true;
+
+          loadedPortraitTex = tex;
+          uniforms.uPortraitMap.value = tex;
+          const img = tex.image as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number } | undefined;
+          const nw = img?.naturalWidth || img?.width || 16;
+          const nh = img?.naturalHeight || img?.height || 9;
+          uniforms.uPortraitAspect.value = nw / Math.max(1, nh);
+          portraitReadyFlag = true;
+          host.dataset.rhtPortraitReady = 'true';
+        },
+        undefined,
+        () => {
+          host.dataset.rhtPortraitReady = 'error';
+        }
+      );
+    }
 
     const geometry = new THREE.PlaneGeometry(2, 2);
     const activeAtmosphere = propsRef.current.atmosphere;
@@ -723,6 +893,7 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
 
     const pointerTarget = new THREE.Vector2(0, 0);
     const pointerCurrent = new THREE.Vector2(0, 0);
+    let hoverSpringState = createInitialHoverSpringState();
 
     let activePointerId: number | null = null;
     let lastDragX = 0;
@@ -746,11 +917,25 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
     const onPointerDown = (e: PointerEvent) => {
       if (!logoStage) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('a, button, input, select, textarea')) return;
+      e.preventDefault();
       markActivity();
       activePointerId = e.pointerId;
       lastDragX = e.clientX;
       lastDragY = e.clientY;
       lastDragTime = performance.now();
+      if (propsRef.current.cursorInteraction) {
+        const rect = root.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+          pointerTarget.set(
+            Math.max(-1, Math.min(1, nx)),
+            Math.max(-1, Math.min(1, ny))
+          );
+        }
+      }
       try {
         root.setPointerCapture(e.pointerId);
       } catch {
@@ -821,6 +1006,19 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
         // Already released
       }
       activePointerId = null;
+      if (e && propsRef.current.cursorInteraction) {
+        lastMoveX = e.clientX;
+        lastMoveY = e.clientY;
+        const rect = root.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+          pointerTarget.set(
+            Math.max(-1, Math.min(1, nx)),
+            Math.max(-1, Math.min(1, ny))
+          );
+        }
+      }
       markActivity();
       logoStage.endDrag();
       root.style.cursor = 'grab';
@@ -905,6 +1103,8 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
       }
       uniforms.uOpacity.value = p.opacity;
       uniforms.uCursorStrength.value = p.cursorInteraction ? p.cursorStrength : 0.0;
+      uniforms.uPortraitOpacity.value = p.backgroundPortraitOpacity;
+      uniforms.uPortraitDepth.value = p.backgroundPortraitDepth;
     };
 
     function afterDraw(cb: () => void) {
@@ -945,14 +1145,41 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
       }
       uniforms.uTime.value = elapsed;
 
+      // Smooth fade-in once the background portrait image finishes loading
+      if (portraitReadyFlag && portraitFadeCurrent < 1) {
+        portraitFadeCurrent = prefersReducedMotion
+          ? 1
+          : Math.min(1, portraitFadeCurrent + Math.max(0.06, dt * 2.2));
+        uniforms.uPortraitLoaded.value = portraitFadeCurrent;
+      }
+
       const idleSec = activePointerId !== null ? 0 : Math.max(0, (now - lastActivityMs) / 1000);
-      if (idleSec >= ORBIT_IDLE_RESET_SEC) {
+      const isFrontRest = activePointerId === null && idleSec >= ORBIT_IDLE_RESET_SEC;
+      if (isFrontRest) {
         pointerTarget.set(0, 0);
       }
 
-      const damp = 1 - Math.exp(-5.0 * dt);
-      pointerCurrent.lerp(pointerTarget, damp);
+      // Critically-damped spring rig driving true 3D cursor look-at and smooth drag handoff
+      const hoverSync = stepSyncedHoverRig(hoverSpringState, {
+        targetX: propsRef.current.cursorInteraction ? pointerTarget.x : 0,
+        targetY: propsRef.current.cursorInteraction ? pointerTarget.y : 0,
+        dtSec: dt,
+        isDragging: activePointerId !== null,
+        isFrontRest,
+        prefersReducedMotion,
+        aspectRatio: currentWidth / Math.max(1, currentHeight),
+      });
+      hoverSpringState = hoverSync.nextState;
+
+      pointerCurrent.set(hoverSync.portraitParallaxX, hoverSync.portraitParallaxY);
       uniforms.uPointer.value.copy(pointerCurrent);
+      uniforms.uParallax.value.set(hoverSync.portraitParallaxX, hoverSync.portraitParallaxY);
+      uniforms.uLogoTilt.value.set(
+        hoverSync.portraitTiltYaw,
+        hoverSync.portraitTiltPitch,
+        hoverSync.portraitTiltRoll
+      );
+      uniforms.uVelEnergy.value = hoverSync.velocityEnergy;
 
       try {
         if (logoStage) {
@@ -966,6 +1193,7 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
             centerOffsetX: propsRef.current.centerOffsetX,
             prefersReducedMotion,
             idleSec,
+            hoverSync,
           });
           if (host) {
             const telemetry = logoStage.getTelemetry();
@@ -973,6 +1201,8 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
             host.dataset.rhtPitch = String(telemetry.pitchDeg);
             host.dataset.rhtRoll = String(telemetry.rollDeg);
             host.dataset.rhtFrontAligned = String(telemetry.frontAligned);
+            host.dataset.rhtHoverX = String(Math.round(hoverSync.portraitParallaxX * 1000) / 1000);
+            host.dataset.rhtHoverY = String(Math.round(hoverSync.portraitParallaxY * 1000) / 1000);
           }
           renderer.clear();
           renderer.render(scene, camera);
@@ -1016,6 +1246,9 @@ export const NeuralFlash: React.FC<NeuralFlashProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       logoStageRef.current = null;
       logoStage?.dispose();
+      loadedPortraitTex?.dispose();
+      depthTex.dispose();
+      placeholderTex.dispose();
       geometry.dispose();
       material.dispose();
       renderer.dispose();

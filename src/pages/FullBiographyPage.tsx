@@ -73,6 +73,14 @@ export const FullBiographyPage: React.FC = () => {
     setHeroReady(true);
   }, []);
 
+  const handleModalOpenChange = useCallback((isOpen: boolean) => {
+    if (isOpen) {
+      lenisRef.current?.stop();
+    } else {
+      lenisRef.current?.start();
+    }
+  }, []);
+
   const handleScrollTo = useCallback((targetId: string) => {
     const el = document.getElementById(targetId);
     if (!el) return;
@@ -103,13 +111,15 @@ export const FullBiographyPage: React.FC = () => {
 
       <BioNav
         founderName={founderProfile.name}
+        founderProfile={founderProfile}
+        corporateProfile={corporateProfile}
         location={founderProfile.location}
         portraitUrl={founderProfile.portraitUrl}
         cvUrl={resolvedCvUrl}
         cvFilename={resolvedCvFilename}
         brands={brands}
-        socialLinks={founderProfile.socialLinks}
         onScrollTo={handleScrollTo}
+        onModalOpenChange={handleModalOpenChange}
       />
 
       <main style={{ position: 'relative', zIndex: 10 }}>

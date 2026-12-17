@@ -254,15 +254,32 @@ export function normalizePublicNavHref(href: string): string {
   return CANONICAL_NAV_HREF_MAP[normalized] ?? trimmed;
 }
 
+const DEFAULT_NETWORK_NAV_ITEM: NavigationItem = {
+  id: 'nav-network',
+  location: 'header',
+  label: 'Network',
+  href: '/network',
+  isExternal: false,
+  isVisible: true,
+  sortOrder: 4,
+};
+
 /**
  * Selects visible top-bar navigation links in display order, omitting routes
- * removed from the header (Portfolio, Ventures) and normalizing canonical routes
- * (/home for About, /brands for Brands, /projects for Projects).
+ * removed from the header (Portfolio, Ventures), normalizing canonical routes
+ * (/home for About, /brands for Brands, /projects for Projects), and ensuring
+ * the Network (/network) menu item is available unless explicitly hidden.
  */
 export function selectHeaderNavigation(items: NavigationItem[]): NavigationItem[] {
-  return items
+  const headerItems = items.filter((item) => item.location === 'header');
+  const hasExplicitNetworkConfig = headerItems.some((item) => {
+    const normalizedHref = item.href.trim().replace(/\/+$/, '').toLowerCase();
+    return normalizedHref === '/network' || item.label.trim().toLowerCase() === 'network';
+  });
+
+  const visible = headerItems
     .filter((item) => {
-      if (item.location !== 'header' || !item.isVisible) return false;
+      if (!item.isVisible) return false;
       const normalizedHref = item.href.trim().replace(/\/+$/, '').toLowerCase();
       if (EXCLUDED_TOP_NAV_PATHS.has(normalizedHref)) return false;
       if (item.label.trim().toLowerCase() === 'portfolio') return false;
@@ -272,7 +289,13 @@ export function selectHeaderNavigation(items: NavigationItem[]): NavigationItem[
       ...item,
       href: item.isExternal ? item.href : normalizePublicNavHref(item.href),
     }))
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .slice(0, 5);
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  if (!hasExplicitNetworkConfig) {
+    const maxSort = visible.reduce((max, item) => Math.max(max, item.sortOrder), 0);
+    visible.push({ ...DEFAULT_NETWORK_NAV_ITEM, sortOrder: maxSort + 1 });
+  }
+
+  return visible.slice(0, 5);
 }
 
